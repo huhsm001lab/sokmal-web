@@ -12,7 +12,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = new URL('./out/', import.meta.url).pathname;
 fs.mkdirSync(OUT, { recursive: true });
 const ADMIN = 'Admin-Test-Code-99';
-const env = { ...process.env, MOCK_AI: '1', SOKMAL_FAKE_AUTH: '1', SOKMAL_ADMIN_CODE: ADMIN, SOKMAL_OWNER_EMAILS: 'owner@test.kr', NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, MOCK_AI: '1', SOKMAL_FAKE_AUTH: '1', SOKMAL_ADMIN_CODE: ADMIN, SOKMAL_OWNER_EMAILS: 'owner@test.kr', NEXT_TELEMETRY_DISABLED: '1', SOKMAL_NO_LOCAL_MODULES: '1' };
 for (const k of ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'SOKMAL_LOCAL_DATA', 'SOKMAL_DEV_AUTH', 'SOKMAL_INVITE_CODES', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SOKMAL_APPROVAL']) delete env[k];
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], { env, stdio: 'ignore', detached: true });
 const tok = (email) => 'Bearer fake.' + Buffer.from(email).toString('base64url');

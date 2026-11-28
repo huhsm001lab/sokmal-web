@@ -1,3 +1,4 @@
+import { cleanModules, type PromptModule } from '@/lib/prompts/modules';
 // 키-값 저장소 하나로 운영(Upstash Redis)·개발(메모리·파일)을 모두 처리한다.
 // 키 모양:
 //   u:<uid>:<day>     해시  exam:run / exam:follow / exam:hits / exam:total …  (하루 횟수)
@@ -145,6 +146,12 @@ export class KvStore implements DataStore {
   }
   async setGuide(g: MonoGuide) {
     await this.kv.set('admin:guide', JSON.stringify(cleanGuide(g)));
+  }
+  async getPromptModules(): Promise<PromptModule[]> {
+    return cleanModules(parse<unknown>(await this.kv.get('prompt:modules')));
+  }
+  async setPromptModules(m: PromptModule[]) {
+    await this.kv.set('prompt:modules', JSON.stringify(cleanModules(m)));
   }
   async logReview(r: ReviewLog) {
     const cut = (s: string) => s.slice(0, 12_000);

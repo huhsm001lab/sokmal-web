@@ -8,6 +8,9 @@ import { BadInput, buildJob, isMetaReply, type Job } from '@/lib/prompts/build';
 import { DEFAULT_SWITCHES } from '@/lib/prompts/switches';
 import { EMPTY_GUIDE, parseReview, reviewWrap } from '@/lib/guide';
 import { gateOf, getStore, inviteCodeOf, json, userIdOf } from '@/lib/server';
+import { loadModules } from '@/lib/prompts/modules';
+import { OUT_OF_SCOPE, renderMono } from '@/lib/prompts/glue';
+import { PipelineError, runPipeline } from '@/lib/mono-pipeline';
 import type { CallLog } from '@/lib/data/types';
 
 export const runtime = 'nodejs';
@@ -44,12 +47,13 @@ export async function POST(req: Request) {
 
   let job: Job;
   try {
-    const [sw, guide, notes] = await Promise.all([
+    const [sw, guide, notes, mods] = await Promise.all([
       store.getSwitches().catch(() => DEFAULT_SWITCHES),
       store.getGuide().catch(() => EMPTY_GUIDE),
       store.notes().catch(() => []),
+      loadModules(store),
     ]);
-    job = buildJob(body, left, sw, guide, notes);
+    job = buildJob(body, left, sw, guide, notes, mods);
   } catch (e) {
     if (e instanceof BadInput) return json({ error: e.code }, e.code === 'prompt_too_large' ? 413 : 400);
     throw e;
@@ -109,6 +113,54 @@ export async function POST(req: Request) {
           .catch((e) => console.error('[sokmal] 비용 기록 실패', e));
       };
       try {
+        if (job.pipeline) {
+          // 11-28 독백 생성 → 평가 → 수정 → 재평가 (구현 가이드 10·12절). 단계마다 따로 부르고 따로 기록한다
+          const spec = job.pipeline;
+          const res = await runPipeline(
+            job,
+            spec,
+            async (j, stage, label) => {
+              const r = await runAi({ ...j, stage, feature: job.feature + '·' + label }, ctl.signal, () => {});
+              await log(r.stop === 'refusal' ? 'refused' : 'ok', r, r.model, undefined, job.feature + '·' + label);
+              return r;
+            },
+            (p) => send({ p }),
+          ).catch(async (e) => {
+            if (e instanceof PipelineError) {
+              await refund();
+              send({ error: e.code === 'refused' ? 'refused' : 'bad_output' });
+              return null;
+            }
+            throw e;
+          });
+          if (!res) return;
+          const finalText = renderMono(res.data);
+          const ev = res.evaluation;
+          await store
+            .logReview({
+              uid,
+              feature: job.feature,
+              before: res.rounds[0]?.total ?? null,
+              after: ev ? ev.totalScore : null,
+              used: true,
+              review: JSON.stringify({ status: res.status, revisions: res.revisions, rounds: res.rounds, timeCut: res.timeCut, evaluation: ev }, null, 1),
+              draft: res.first.dialogue,
+              final: res.data.dialogue,
+            })
+            .catch((e) => console.error('[sokmal] 검수 기록 실패', e));
+          send({ t: finalText });
+          send({
+            done: true,
+            text: finalText,
+            truncated: false,
+            base: job.base,
+            mono: { ...res.data, promptVersion: spec.version },
+            evaluation: ev,
+            pipeline: { status: res.status, revisions: res.revisions, rounds: res.rounds, evaluated: spec.evaluate, timeCut: res.timeCut },
+            usage: await store.usage(uid, day),
+          });
+          return;
+        }
         if (job.review) {
           // 검수 켜짐 (11-27): 1차로 쓰고(배우에게 흘려보내지 않음) → 검수 기준으로 평가·수정 → 최종본만 보냄
           send({ p: 'write' });
@@ -166,8 +218,12 @@ export async function POST(req: Request) {
         } else {
           const meta = isMetaReply(r.text);
           if (meta && job.refundMeta) await refund();
-          await log(meta ? 'meta' : 'ok', r, r.model);
-          send({ done: true, text: r.text, truncated: r.stop === 'length', base: job.base, ...(job.note ? { note: job.note } : {}), usage: await store.usage(uid, day) });
+          // 연기 대화 전문 영역 (구현 가이드 07절): 영역 밖 안내면 횟수를 돌려주고 기록에 표시, 표시 글은 지움
+          const outOfScope = job.feature.startsWith('연기 대화') && r.text.trimStart().startsWith(OUT_OF_SCOPE);
+          if (outOfScope) await refund();
+          await log(meta ? 'meta' : 'ok', r, r.model, undefined, outOfScope ? job.feature + ' [영역 밖]' : job.feature);
+          const shown = outOfScope ? r.text.trimStart().slice(OUT_OF_SCOPE.length).trim() : r.text;
+          send({ done: true, text: shown, ...(outOfScope ? { outOfScope: true } : {}), truncated: r.stop === 'length', base: job.base, ...(job.note ? { note: job.note } : {}), usage: await store.usage(uid, day) });
         }
       } catch (e) {
         const code = ctl.signal.aborted ? 'cancelled' : aiErrorCode(e);

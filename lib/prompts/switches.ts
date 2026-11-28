@@ -7,9 +7,11 @@ export type PromptSwitches = {
   monoRules: boolean;
   /** 송무가 쓴 예시 독백 5편 */
   monoExamples: boolean;
+  /** 독백 평가·수정 단계 (11-28, 독백 제작 V2.1 38~44절: 생성 → 평가 → 수정 → 재검증) */
+  monoPipeline: boolean;
 };
 
-export const DEFAULT_SWITCHES: PromptSwitches = { monoRules: true, monoExamples: true };
+export const DEFAULT_SWITCHES: PromptSwitches = { monoRules: true, monoExamples: true, monoPipeline: true };
 
 const RULES_START = '[쓰는 기준 — ';
 const EX_START = '\n아래는 사람(SOKMAL 공동 창업자';
@@ -21,17 +23,18 @@ export function cleanSwitches(v: unknown): PromptSwitches {
   return {
     monoRules: typeof o.monoRules === 'boolean' ? o.monoRules : DEFAULT_SWITCHES.monoRules,
     monoExamples: typeof o.monoExamples === 'boolean' ? o.monoExamples : DEFAULT_SWITCHES.monoExamples,
+    monoPipeline: typeof o.monoPipeline === 'boolean' ? o.monoPipeline : DEFAULT_SWITCHES.monoPipeline,
   };
 }
 
 /** 기록용 꼬리표: 기본과 다르면 "(지침 끔)" 같은 표시 */
-export function switchTag(s: PromptSwitches): string {
+export function switchTag(s: Pick<PromptSwitches, 'monoRules' | 'monoExamples'>): string {
   if (s.monoRules && s.monoExamples) return '';
   if (!s.monoRules && !s.monoExamples) return ' (지침·예시 끔)';
   return !s.monoRules ? ' (지침 끔)' : ' (예시 끔)';
 }
 
-export function applyMonoSwitches(text: string, s: PromptSwitches): string {
+export function applyMonoSwitches(text: string, s: Pick<PromptSwitches, 'monoRules' | 'monoExamples'>): string {
   if (s.monoRules && s.monoExamples) return text;
   const r0 = text.indexOf(RULES_START);
   const f = r0 >= 0 ? text.indexOf(FORMAT, r0) : -1;

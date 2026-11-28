@@ -12,7 +12,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = new URL('./out/', import.meta.url).pathname;
 fs.mkdirSync(OUT, { recursive: true });
 
-const env = { ...process.env, MOCK_AI: '1', SOKMAL_DEV_AUTH: '1', NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, MOCK_AI: '1', SOKMAL_DEV_AUTH: '1', NEXT_TELEMETRY_DISABLED: '1', SOKMAL_NO_LOCAL_MODULES: '1' };
 for (const k of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'ANTHROPIC_API_KEY']) delete env[k];
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], { env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 let serverLog = '';

@@ -60,16 +60,17 @@ function makeOut(host){
   const body=h('div',{class:'out-body'});
   const acts=h('div',{class:'out-acts',hidden:true});
   const extra=h('div');
-  const pt=h('div');
-  const wrap=h('div',{class:'card',hidden:true},h('div',{class:'out-head'},h('strong',{},'결과'),stop),status,pt,body,acts,extra);
+  const pt=h('div');const infoEl=h('div');
+  const wrap=h('div',{class:'card',hidden:true},h('div',{class:'out-head'},h('strong',{},'결과'),stop),status,pt,body,infoEl,acts,extra);
   host.append(wrap);
   const o={text:'',meta:null,
-    start(onStop){o.note=null;body.hidden=false;wrap.hidden=false;body.replaceChildren();pt.replaceChildren();acts.hidden=true;acts.replaceChildren();extra.replaceChildren();status.textContent='생각하는 중… (처음엔 조금 걸려요)';stop.hidden=false;stop.onclick=onStop;wrap.scrollIntoView({behavior:'smooth',block:'start'});},
+    start(onStop){o.note=null;infoEl.replaceChildren();body.hidden=false;wrap.hidden=false;body.replaceChildren();pt.replaceChildren();acts.hidden=true;acts.replaceChildren();extra.replaceChildren();status.textContent='생각하는 중… (처음엔 조금 걸려요)';stop.hidden=false;stop.onclick=onStop;wrap.scrollIntoView({behavior:'smooth',block:'start'});},
     set(t){o.text=t;status.textContent='';if(o.note&&!pt.querySelector('.note-badge'))pt.prepend(h('div',{class:'note-badge'},'✓ 검수된 작품 노트 기준'));if(!pt.firstChild&&/^\s*\[상대\]/m.test(t))pt.append(partnerToggle());renderText(body,t);},
     finish(actions,truncated,ctx){stop.hidden=true;status.textContent=truncated?'답이 길어 중간에 끊겼어요. 입력을 줄여서 다시 시도해 보세요.':'';acts.replaceChildren(...actions.map(a=>h('button',{type:'button',class:'btn small'+(a.primary?' primary':''),onclick:a.fn},a.label)));acts.hidden=false;
       if(ctx){const meta=Object.assign({},o.meta||{});const add=meta.extra?meta.extra(ctx.text):null;const chat=meta.chatCfg&&!isMetaReply(ctx.text)?chatBlock(ctx,meta.chatCfg):null;extra.replaceChildren(add||'',h('p',{class:'ai-note'},'AI와 함께 쓴 글이에요. 고르고 고치고 버리는 건 당신의 몫이에요.'),chat?chat.el:'',isMetaReply(ctx.text)?'':fbBlock(meta,()=>chat?chat.turns():0));}},
     /* 11-27 검수 단계: 쓰는 동안·다듬는 동안 상태 글 */
-    phase(p){if(!o.text)status.textContent=p==='review'?'쓴 독백을 기준에 맞춰 다시 살피고 다듬는 중… (조금 더 걸려요)':'쓰는 중…';},
+    phase(p){if(!o.text)status.textContent=({review:'쓴 독백을 기준에 맞춰 다시 살피고 다듬는 중… (조금 더 걸려요)',evaluate:'평가표로 살피는 중… (생성 → 평가 → 수정, 조금 더 걸려요)',revise:'평가에서 나온 곳을 고치는 중…'})[p]||'쓰는 중…';},
+    info(r){infoEl.replaceChildren();if(r&&r.mono)infoEl.append(monoInfo(r));if(r&&r.outOfScope)infoEl.append(h('p',{class:'hint'},'이 공간의 전문 영역 밖 질문이라 오늘 횟수는 세지 않았어요.'));},
     hideBody(){body.hidden=true;},
     fail(msg,keepActions){stop.hidden=true;status.textContent=msg;if(!o.text)body.replaceChildren();}
   };
@@ -77,7 +78,7 @@ function makeOut(host){
 }
 function errCopy(e){
   const c=e&&e.code;
-  return ({cancelled:'중단했어요.',
+  return ({cancelled:'중단했어요.',bad_output:'AI의 답이 약속한 형식이 아니어서 독백을 만들지 못했어요. 오늘 횟수는 돌려드렸어요. 다시 눌러 주세요.',
     /* 11-26 이식: 서버 AI용 오류 */
     invite_required:'초대 코드가 필요해요. 첫 화면에서 초대 코드를 넣어 주세요.',daily_limit:'오늘 쓸 수 있는 횟수를 모두 썼어요. 내일 다시 열려요.',busy:'지금 AI를 쓰는 사람이 많아요. 조금 뒤에 다시 눌러 주세요.',budget:'이번 달에 쓸 수 있는 AI 사용량이 다 찼어요. 운영자에게 알려 주세요.',not_configured:'AI 설정이 아직 안 됐어요. 운영자에게 알려 주세요.',network:'연결이 끊겼어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',bad_request:'입력을 처리하지 못했어요. 내용을 확인하고 다시 시도해 주세요.',
     not_granted:'이 화면에서는 AI 사용이 허용되지 않았어요.',sampling_disabled:'이 계정에서는 AI를 쓸 수 없어요.',rate_limited:'지금 쓰고 있는 Claude 계정의 AI 사용량이 잠시 다 찼어요. SOKMAL의 하루 횟수와는 별개예요. 조금 뒤에 다시 눌러 주세요.',image_rejected:'이 사진은 읽지 못했어요. 다른 사진으로 해 주세요.',images_unavailable:'이 화면에서는 사진 분석을 쓸 수 없어요.',session_expired:'다시 로그인해 주세요.',refused:'AI가 이 입력은 처리하지 못했어요. 내용을 바꿔서 다시 시도해 주세요.',empty_completion:'답이 비어 있어요. 내용을 조금 더 적고 다시 시도해 주세요.',prompt_too_large:'글이 너무 길어요. 막·장면 단위로 나눠 넣어 주세요.'})[c]||'문제가 생겼어요. 잠시 뒤에 다시 눌러 주세요.';
@@ -88,7 +89,7 @@ async function runAI({spec,out,btn,actions,onDone}){
   const ctl=new AbortController();out.start(()=>ctl.abort());btn.disabled=true;
   try{
     const r=await Api.run(spec,{signal:ctl.signal,onText:t=>out.set(t),onPhase:p=>out.phase&&out.phase(p)});
-    if(onDone){try{await onDone(r.text);}catch(x){}}out.note=r.note||null;out.set(r.text);out.finish(actions(r.text,()=>runAI({spec,out,btn,actions,onDone})),r.truncated,{base:r.base,text:r.text});
+    if(onDone){try{await onDone(r.text,r);}catch(x){}}out.note=r.note||null;out.set(r.text);if(out.info)out.info(r);out.finish(actions(r.text,()=>runAI({spec,out,btn,actions,onDone})),r.truncated,{base:r.base,text:r.text});
   }catch(e){
     if(e&&e.text)out.set(e.text);
     out.fail(errCopy(e));
@@ -125,7 +126,7 @@ const Api={ready:false,auth:null,
     if(err){if(err.error==='refused'){if(onText)onText('');throw {code:'refused'};}throw {code:err.error,text:err.text||undefined};}
     if(!done)throw {code:'network',text:text||undefined};
     if(done.usage)Usage.set(done.usage);
-    return {text:done.text,truncated:!!done.truncated,base:done.base||null,note:done.note||null};}
+    return {text:done.text,truncated:!!done.truncated,base:done.base||null,note:done.note||null,mono:done.mono||null,evaluation:done.evaluation||null,pipeline:done.pipeline||null,outOfScope:!!done.outOfScope};}
 };
 /* 오늘 사용 횟수: 서버가 센 값을 받아 보여 주기만 한다 */
 const Usage={data:{},set(u){if(u){this.data=u;paintUsage();}}};
@@ -465,7 +466,7 @@ async function talkSend(){
   try{
     const spec={kind:'talk',q,turns:Talk.log.slice()};if(Talk.attach)spec.attach=Talk.attach;
     const r=await Api.run(spec,{signal:Talk.ctl.signal,onText:t=>{st.textContent='';renderText(body,t);}});
-    renderText(body,r.text);st.textContent=r.truncated?'답이 길어 중간에 끊겼어요.':'';Talk.log.push({q,a:r.text});
+    renderText(body,r.text);st.textContent=r.outOfScope?'이 공간의 전문 영역 밖 질문이라 오늘 횟수는 세지 않았어요.':r.truncated?'답이 길어 중간에 끊겼어요.':'';Talk.log.push({q,a:r.text});
     acts.replaceChildren(h('button',{type:'button',class:'btn small',onclick:()=>copyText(r.text)},'복사'),
       h('button',{type:'button',class:'btn small primary',onclick:()=>saveAction('메모',()=>'',()=>['연기 대화'],'연기 대화 · '+q.slice(0,24))('Q. '+q+'\n\n'+r.text).fn()},'내 기록에 저장'));
     if(!Talk.fb)Talk.fb=fbBlock({feature:'연기 대화'},()=>Talk.log.length);
@@ -509,8 +510,10 @@ function monoCtx(){
   const pro=isPro();
   const kw={mtype:G.mtype.get()[0]||'입시 독백',writer:pro?(G.writer.get()[0]||'희곡 작가'):'희곡 작가',emotion:G.emotion.get(),situation:G.situation.get(),listener:G.listener.get(),mood:pro?G.mood.get():[],temper:pro?G.temper.get():[],hide:pro?(G.hide.get()[0]||''):'',length:G.length.get()[0]||'1분'};
   const story=$('#m-story').value.trim(),draft=$('#m-draft').value.trim(),memo=$('#m-image-memo').value.trim(),goal=pro?$('#m-goal').value.trim():'',voice=pro?$('#m-voice').value.trim():'';
-  const chars={'1분':'약 250~300자','2분':'약 500~600자','3분':'약 750~900자'}[kw.length]||'약 500~600자';
+  const chars={'1분':'약 250~300자','90초':'약 380~450자','2분':'약 500~600자','3분':'약 750~900자'}[kw.length]||'약 500~600자';
   const lines=[`독백 종류: ${kw.mtype}`,`길이: ${kw.length} (${chars}, [상대] 줄 제외)`];
+  /* 11-28 인물·상황 더 정하기 (구현 가이드 09절, 모두 선택) */
+  [['m-genre','장르·스타일'],['m-who','인물'],['m-rel','상대와 관계'],['m-place','장소·때'],['m-event','사건·지금 상황'],['m-want','원하는 것·막는 것'],['m-extra','추가 요청']].forEach(([id,k])=>{const el=$('#'+id);const v=el?el.value.trim():'';if(v)lines.push(k+': '+v);});
   if(kw.emotion.length)lines.push('감정: '+(kw.emotion.length===2?kw.emotion.join(' → ')+' (처음 → 끝)':kw.emotion[0]));
   if(kw.situation.length)lines.push('상황: '+kw.situation[0]);
   if(kw.listener.length)lines.push('말을 거는 상대: '+(kw.listener.length===2?kw.listener[0]+' (말이 주로 향함) / 함께 있는 사람: '+kw.listener[1]+' ([상대] 줄 앞에 누구인지 적음)':kw.listener[0]));
@@ -572,6 +575,37 @@ function variantCards(t,c,qa){const vs=parseVariants(t);if(!vs.length)return nul
         h('div',{class:'out-acts'},
           h('button',{type:'button',class:'btn small primary',onclick:()=>writeMono(Object.assign({},c,{draft:v.text}),qa,{mode:'refine',from:v.label})},'이 갈래로 완성'),
           h('button',{type:'button',class:'btn small',onclick:()=>{const d=$('#m-draft');d.value=(d.value.trim()?d.value.trim()+'\n\n':'')+v.text;const r=$('#m-mode button[data-v="refine"]');if(r)r.click();d.scrollIntoView({behavior:'smooth',block:'center'});toast('초안 칸에 담았어요. 줄을 고르고 고친 뒤 「독백 만들기」를 눌러 주세요');}},'초안 칸에 담기')));}));}
+/* 11-28 독백 설정·AI 검수 결과 (구현 가이드 21절: 대사가 먼저, 설정·평가는 펼쳐서) */
+function monoInfo(r){
+  const d=r.mono||{},ev=r.evaluation,p=r.pipeline||{};const box=h('div',{class:'mono-info'});
+  const MODE_KO={THEATRE_ADMISSION:'입시 독백',SCREEN_AUDITION:'영화·드라마 오디션',THEATRE_AUDITION:'연극 오디션',CREATIVE_WRITING:'창작 독백'};
+  if(p.status==='mandatory_fail')box.append(h('div',{class:'note warn'},'필수 검수를 통과하지 못한 초안이에요. 완성본으로 쓰기 전에 아래 검수 결과를 살펴보세요.'));
+  else if(ev)box.append(h('p',{class:'eval-line'},(p.status==='pass'?'AI 검수 통과 · ':'AI 검수 · 보완점이 있어요 · ')+ev.totalScore+' / '+ev.maxScore+'점'+(p.revisions?' · 수정 '+p.revisions+'번':'')+(p.timeCut?' · 시간 때문에 수정을 멈췄어요':'')));
+  else if(p.evaluated===false)box.append(h('p',{class:'eval-line'},'평가·수정 단계 없이 쓴 초안이에요.'));
+  else if(p.status==='unevaluated')box.append(h('p',{class:'eval-line'},'이번에는 평가를 하지 못했어요. 초안으로 봐 주세요.'));
+  const row=(k,v)=>v?h('div',{class:'kv-row'},h('dt',{},k),h('dd',{},v)):null;
+  const secs=d.estimatedDurationSeconds?('약 '+d.estimatedDurationSeconds+'초 (글로 본 추정치예요. 소리 내어 읽으며 재 보세요)'):'';
+  box.append(h('details',{class:'mono-set'},h('summary',{},'설정 보기'),h('dl',{class:'kv'},
+    row('원창작',d.originality==='original'?'SOKMAL에서 AI와 함께 새로 쓴 글 (기존 작품 아님)':''),row('사용 목적',MODE_KO[d.generationMode]||''),row('장르·스타일',[d.genre,d.dramaticStyle].filter(Boolean).join(' · ')),
+    row('인물',d.character),row('상대',d.listener),row('관계',d.relationship),row('상황',d.situation),row('첫 대사 직전',d.momentBefore),row('원하는 것',d.objective),row('막는 것',d.obstacles),row('잃을 수 있는 것',d.stakes),row('예상 길이',secs))));
+  if(ev){
+    const crit=h('table',{class:'adm-table'},h('tbody',{},ev.criteria.map(c=>h('tr',{},h('td',{},c.name),h('td',{class:'num'},c.score+' / '+c.max)))));
+    const li=(t,a)=>a&&a.length?[h('b',{},t),h('ul',{},a.map(x=>h('li',{},x)))]:[];
+    const fails=(ev.mandatory||[]).filter(m=>m.pass===false);
+    box.append(h('details',{class:'mono-eval'},h('summary',{},'AI 검수 결과 보기'),
+      h('p',{class:'hint'},'AI가 글을 평가표('+ev.rubricVersion+')로 검수한 결과예요. 실제 낭독·공연으로 확인한 게 아니고, 재능이나 합격 가능성과는 관계없어요.'),
+      h('div',{class:'adm-scroll'},crit),...li('잘된 점',ev.strengths),...li('보완할 점',ev.weaknesses),
+      ...li('다시 볼 대사',(ev.problematicLines||[]).map(x=>'“'+x.line+'” — '+x.problem)),
+      ...li('통과하지 못한 필수 검수',fails.map(m=>m.name+(m.note?' — '+m.note:''))),
+      (r.pipeline&&r.pipeline.rounds&&r.pipeline.rounds.length>1)?h('p',{class:'hint'},'점수 흐름: '+r.pipeline.rounds.map(x=>x.total==null?'?':x.total).join(' → ')):null));
+  }
+  return box;
+}
+/* 11-28 독백 → 대본 분석으로 이어 가기 (구현 가이드 17절: 다시 입력하지 않게, 같은 작품 이름으로) */
+function analyzeMono(text,work){
+  $('#a-text').value=monoBody(text);if(work)$('#a-work').value=work;paintCount();
+  location.hash='#analysis';toast('독백을 해석에 채웠어요. 관점을 고르고 시작해 보세요');
+}
 function writeMono(c,qa,opt){
   opt=opt||{};const mode=opt.mode||mMode;const variants=!!opt.variants;
   $('#m-ask').replaceChildren();
@@ -587,13 +621,13 @@ function writeMono(c,qa,opt){
   runAI({spec,out:mOut,btn:$('#m-run'),onDone:t=>{const d=parseDesign(t);if(d&&mode==='new'&&!variants){MONO_HIST.push(d);if(MONO_HIST.length>4)MONO_HIST.shift();}},actions:(text)=>variants?[{label:'갈래 다시 보기',fn:()=>writeMono(c,qa,{variants:true})}]:[
     {label:'기록함에 저장',primary:true,fn:()=>saveAction('독백',work,()=>[c.pro?'전문':'입시',...kw.emotion,...kw.situation].slice(0,8),(mode==='adapt'?'번안 ':'독백 ')+(kw.emotion[0]||kw.situation[0]||new Date().toLocaleDateString('ko-KR')))(cleanText(text)+(mode==='adapt'&&c.srcFrom?'\n\n— 원작: '+c.srcFrom:'')).fn()},
     {label:'복사',fn:()=>copyText(cleanText(text))},
-    {label:'같은 답으로 다시 쓰기',fn:()=>writeMono(c,qa,opt)}]});
+    {label:'같은 답으로 다시 쓰기',fn:()=>writeMono(c,qa,opt)},
+    {label:'이 독백 분석하기',fn:()=>analyzeMono(text,work())}]});
 }
 $('#m-run').addEventListener('click',async()=>{
   const c=monoCtx();
   if(mMode==='refine'&&!c.draft){toast('다듬을 초안을 넣어 주세요');return;}
   if(mMode==='adapt'&&!c.src){toast('바꾸고 싶은 문장을 붙여 넣어 주세요');return;}
-  if(mMode==='new'&&!c.story&&!c.kw.emotion.length&&!c.kw.situation.length){toast('키워드를 고르거나 내 이야기를 적어 주세요');return;}
   if(!Api.ready){toast('이 화면에서는 AI 기능을 쓸 수 없어요');return;}
   if(!gate('mono'))return;
   if(mMode==='refine'){writeMono(c,null);return;}
@@ -620,6 +654,9 @@ $('#m-run').addEventListener('click',async()=>{
 /* ---------- ③ 해석 학습 (명세 v1.1) ---------- */
 const aOut=makeOut($('#a-out'));
 let aStart='mine';
+/* 11-28 분석 관점 (대본 분석 V1.0 §32): 배우 / 감독(영화·드라마) / 연출(연극) */
+let aView='actor';
+seg($('#a-view'),v=>{aView=v;});
 /* 11-28 깊은 분석: 처음엔 숨김, 「더 깊은 분석 고르기」를 누르면 스위치가 보임 */
 $('#a-deep-open').addEventListener('click',()=>{const b=$('#a-deep-box');b.hidden=!b.hidden;$('#a-deep-open').setAttribute('aria-expanded',String(!b.hidden));$('#a-deep-open').textContent=b.hidden?'더 깊은 분석 고르기':'깊은 분석 닫기';if(b.hidden)$('#a-deep').checked=false;});
 seg($('#a-start'),v=>{aStart=v;$('#a-mine-wrap').hidden=v!=='mine';});
@@ -681,7 +718,7 @@ $('#a-run').addEventListener('click',()=>{
     const char=$('#a-char').value.trim();const mine=aStart==='mine'?$('#a-mine').value.trim():'';
     const ci={work,char};
     const deep=!!($('#a-deep')&&$('#a-deep').checked);
-    spec={kind:'interpret',mode:'pro',input:{text,work,char,part,mine,deep}}; /* 오늘 마지막 1번인지(last)는 서버가 판단 */
+    spec={kind:'interpret',mode:'pro',input:{text,work,char,part,mine,deep,view:aView}}; /* 오늘 마지막 1번인지(last)는 서버가 판단 */
     meta={feature:'해석',mode:'pro',start:mine?'내 생각 먼저':'바로 분석',startChosen:aStart==='mine'?'내 생각 먼저':'바로 분석',textLen:text.length,part,chatCfg:proChatCfg(ci)};
   }
   aOut.meta=meta;

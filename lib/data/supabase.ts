@@ -61,6 +61,10 @@ export class SupabaseStore implements DataStore {
     return { ...EMPTY_GUIDE };
   }
   async setGuide() {}
+  async getPromptModules() {
+    return [];
+  }
+  async setPromptModules() {}
   async logReview() {}
   async notes() {
     return [];

@@ -101,6 +101,7 @@ async function runOpenAI(job: Job, model: string, signal: AbortSignal, onText: (
     {
       model,
       input: plainMessages(job),
+      ...(job.system ? { instructions: job.system } : {}),
       stream: true,
       max_output_tokens: job.tier === 'light' ? 8000 : 32000,
       ...(effort ? { reasoning: { effort } } : {}),
@@ -124,6 +125,7 @@ async function runAnthropic(job: Job, model: string, signal: AbortSignal, onText
       model,
       max_tokens: job.tier === 'light' ? 8000 : 32000,
       messages: job.messages,
+      ...(job.system ? { system: [{ type: 'text' as const, text: job.system, cache_control: { type: 'ephemeral' as const } }] } : {}),
       // 같은 본문으로 이어서 묻는 대화가 많아서 자동 캐싱을 켠다(마지막 블록까지 캐시)
       cache_control: { type: 'ephemeral' },
       output_config: { effort: job.tier === 'light' ? config.effortLight : config.effortMain },
@@ -208,6 +210,46 @@ function mockKey(job: Job): string {
   return job.base?.kind ?? 'design';
 }
 
+/** 독백 파이프라인 가짜 답 (11-28): 생성 JSON → 평가(처음엔 낮게) → 수정 JSON → 평가(높게) */
+function mockStage(stage: NonNullable<Job['stage']>, last: string): string {
+  if (/^형식 오류/.test(last)) return stage === 'critic' ? mockCritic(false) : mockMono(false);
+  if (stage === 'create') return last.includes('[형식 시험]') ? '(가짜 답) JSON이 아닌 글' : mockMono(false);
+  if (stage === 'edit') return mockMono(true);
+  return mockCritic(last.includes('(고친 대사)'));
+}
+function mockMono(fixed: boolean): string {
+  return JSON.stringify({
+    title: '(가짜) 계단',
+    genre: '현대극',
+    dramaticStyle: '현대 사실주의',
+    character: '열아홉, 입시 학원생',
+    listener: '같이 준비한 친구',
+    relationship: '2년 동안 같이 연습한 사이',
+    situation: '밤, 학원 연습실',
+    momentBefore: '친구가 짐을 챙기러 들어왔다',
+    objective: '친구가 직접 말하게 하기',
+    obstacles: '자존심, 친구의 침묵',
+    stakes: '둘이 만든 장면',
+    estimatedDurationSeconds: 90,
+    dialogue: (fixed ? '(고친 대사) ' : '') + '(가짜 답) 가지러 왔어? 거기 네 칸.\n민재한테 들었어. 오늘.\n그거 하고 가. 네 입으로 말해.',
+    stageDirections: [],
+    questions: ['(가짜) 친구가 처음 들어왔을 때 무엇이 보였나요?', '(가짜) 이 장면 다음 날, 둘은 어디서 마주칠까요?'],
+  });
+}
+function mockCritic(high: boolean): string {
+  const ids: [string, number][] = [['clarity', 10], ['objective', 15], ['listening', 15], ['individuality', 10], ['subtext', 10], ['progression', 10], ['language', 10], ['physical', 10], ['richness', 10], ['speech', 15], ['camera', 10], ['economy', 5]];
+  return JSON.stringify({
+    criteria: ids.map(([id, max]) => ({ id, score: high ? max : max - 3, reason: '(가짜) 근거', evidence: ['(가짜 답) 가지러 왔어?'] })),
+    strengths: ['(가짜) 첫 줄이 상황 한가운데서 시작해요'],
+    weaknesses: high ? [] : ['(가짜) 가운데가 설명적이에요'],
+    problematicLines: high ? [] : [{ line: '민재한테 들었어. 오늘.', problem: '(가짜) 정보 전달만 해요', suggestion: '상대의 반응을 받아서' }],
+    revisionSuggestions: high ? [] : ['(가짜) 상대의 침묵에 반응하게'],
+    mandatoryChecks: Array.from({ length: 12 }, (_, i) => ({ id: 'm' + (i + 1), pass: true, note: '' })),
+    subjective: '(가짜) 주관 판단',
+    totalScore: 100,
+  });
+}
+
 async function mockRun(job: Job, model: string, signal: AbortSignal, onText: (d: string) => void): Promise<AiResult> {
   const key = mockKey(job);
   const last = job.messages[job.messages.length - 1];
@@ -216,7 +258,12 @@ async function mockRun(job: Job, model: string, signal: AbortSignal, onText: (d:
   const isLine = typeof last?.content === 'string' && last.content.includes('[고칠 줄]');
   const first0 = job.messages[0];
   const isTalk = typeof first0?.content === 'string' && first0.content.includes('[연기 대화]');
-  const text = isTalk
+  const lastText = typeof last?.content === 'string' ? last.content : '';
+  const text = job.stage
+    ? mockStage(job.stage, lastText)
+    : isTalk && /\[범위 밖 시험\]/.test(lastText)
+    ? '[전문 영역 안내]\n(가짜 답) 이 공간은 연기·극작·연출 같은 창작을 돕는 곳이에요. 작품이나 인물과 이어진 질문이면 함께 생각해 볼게요.'
+    : isTalk
     ? `(가짜 답) 행동동사는 상대를 움직이려는 말의 작용이에요. 이렇게 보면 "따지다", 저렇게 보면 "떠보다"로도 읽혀요. 고르는 건 배우의 몫이에요. (주고받은 횟수 ${Math.ceil(job.messages.length / 2)})\n- 이 장면에서 인물이 상대에게 가장 얻고 싶은 건 뭘까요?`
     : isLine
     ? '- (가짜) 다른 말 하나\n- (가짜) 다른 말 둘\n- (가짜) 다른 말 셋'

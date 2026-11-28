@@ -48,7 +48,7 @@ describe('독백 지침 스위치', () => {
   it('저장소에 저장하고 다시 읽음 (처음엔 둘 다 켬)', async () => {
     const s = new MemoryStore();
     expect(await s.getSwitches()).toEqual(DEFAULT_SWITCHES);
-    await s.setSwitches({ monoRules: false, monoExamples: true });
-    expect(await s.getSwitches()).toEqual({ monoRules: false, monoExamples: true });
+    await s.setSwitches({ monoRules: false, monoExamples: true, monoPipeline: false });
+    expect(await s.getSwitches()).toEqual({ monoRules: false, monoExamples: true, monoPipeline: false });
   });
 });

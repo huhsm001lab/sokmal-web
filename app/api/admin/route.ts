@@ -8,6 +8,7 @@ import { cleanGuide } from '@/lib/guide';
 import { cleanNote, NOTE_MAX } from '@/lib/notes';
 import { approvalOn, authMode, ownerEmails } from '@/lib/auth';
 import { getStore, json, storeKind } from '@/lib/server';
+import { cleanModules, clearModuleCache, localModules, moduleMeta, MODULE_IDS } from '@/lib/prompts/modules';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,11 @@ export async function GET(req: Request) {
     switches: await s.getSwitches(),
     waitlist: await s.waitlist(),
     guide: await s.getGuide(),
+    // 실행 프롬프트 모듈 (11-28): 서버 저장소에 올린 것(글은 빼고 출처·버전만). 없으면 로컬 파일 여부
+    modules: await (async () => {
+      const stored = await s.getPromptModules().catch(() => []);
+      return { source: stored.length ? 'store' : localModules().length ? 'local' : 'none', list: moduleMeta(stored.length ? stored : localModules()), expected: MODULE_IDS };
+    })(),
     reviews: await s.reviews(50),
     notes: await s.notes(),
     // 관리자 이메일은 늘 승인으로 보이게 (실제 판단과 같게)
@@ -59,11 +65,17 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const s = gate(req);
   if (s instanceof Response) return s;
-  let b: { name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown } };
+  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown } };
   try {
     b = await req.json();
   } catch {
     return json({ error: 'bad_request' }, 400);
+  }
+  if (b.modules !== undefined) {
+    const list = cleanModules(b.modules);
+    await s.setPromptModules(list);
+    clearModuleCache();
+    return json({ ok: true, count: list.length, modules: moduleMeta(list) });
   }
   const okUid = (u: unknown): u is string => typeof u === 'string' && /^[A-Za-z0-9-]{4,80}$/.test(u);
   if (b.name && okUid(b.name.uid) && typeof b.name.name === 'string') {

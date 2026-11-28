@@ -1,0 +1,29 @@
+{
+  "note": "실행 프롬프트 모듈 목록 (구현 가이드 04·05절). 원문(docs/, 비공개)의 어느 절을 그대로 옮기는지만 적는다. 글은 여기 없음. scripts/build-modules.mjs가 원문에서 잘라 prompts-private/modules.json(비공개)을 만들고, 관리자 API로 서버 저장소에 올린다",
+  "docs": {
+    "philosophy": { "file": "SOKMAL-브랜드철학-V1.0.md", "name": "서비스 철학", "version": "V1.0", "style": "h2" },
+    "monologue": { "file": "SOKMAL-독백지침-V2.1.md", "name": "독백 제작", "version": "V2.1", "style": "num" },
+    "analysis": { "file": "SOKMAL-대본분석-V1.0.md", "name": "대본 분석", "version": "V1.0", "style": "num" }
+  },
+  "modules": [
+    { "id": "master-philosophy", "title": "서비스 최상위 창작 철학 (공통 운영 지침 · 전문 영역 포함)", "doc": "philosophy", "sections": ["4", "최상위"], "use": "모든 AI 기능" },
+    { "id": "monologue-core", "title": "독백 공통 제작 기준", "doc": "monologue", "sections": ["00","01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","21","22","23","31","32","33","34","35","36","37","38","45","47","50","53","54","55"], "use": "독백 생성·수정·다듬기·번안·갈래" },
+    { "id": "theatre-admission", "title": "입시 독백 (THEATRE_ADMISSION)", "doc": "monologue", "sections": ["24","25","26"], "use": "입시 독백" },
+    { "id": "screen-audition", "title": "영화·드라마 오디션 독백 (SCREEN_AUDITION)", "doc": "monologue", "sections": ["27","28","29"], "use": "매체·오디션 독백" },
+    { "id": "theatre-audition", "title": "연극 오디션 독백 (THEATRE_AUDITION)", "doc": "monologue", "sections": ["25","26","30"], "use": "연극 오디션 독백" },
+    { "id": "creative-writing", "title": "창작 독백 (CREATIVE_WRITING)", "doc": "monologue", "sections": ["30"], "use": "작가·연출용 창작 독백" },
+    { "id": "monologue-evaluation", "title": "독백 평가 원칙·최종 점검·필수 검수", "doc": "monologue", "sections": ["39","42","43","44"], "use": "독백 평가(CRITIC)" },
+    { "id": "rubric-theatre-admission", "title": "입시 독백 추가 평가 30점", "doc": "monologue", "sections": ["40"], "use": "입시·연극 오디션 평가" },
+    { "id": "rubric-screen-audition", "title": "영상 오디션 추가 평가 30점", "doc": "monologue", "sections": ["41"], "use": "매체·오디션 평가" },
+    { "id": "analysis-core", "title": "대본 분석 공통 기준", "doc": "analysis", "sections": ["01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","26","27","28","29","32","33","34","35","36","37","38"], "use": "해석(입시·전문 모든 관점)" },
+    { "id": "analysis-actor", "title": "배우용 분석 (배우 준비·리허설 적용)", "doc": "analysis", "sections": ["21","30"], "use": "전문 해석 — 배우 관점" },
+    { "id": "analysis-director", "title": "감독·연출용 분석 공통 (연출 해석·배우 디렉팅)", "doc": "analysis", "sections": ["22","23"], "use": "전문 해석 — 감독·연출 관점" },
+    { "id": "analysis-theatre", "title": "연극 연출", "doc": "analysis", "sections": ["24"], "use": "전문 해석 — 연출(연극) 관점" },
+    { "id": "analysis-film", "title": "영화·드라마 연출", "doc": "analysis", "sections": ["25"], "use": "전문 해석 — 감독(영화·드라마) 관점" }
+  ],
+  "excluded": {
+    "monologue": { "46": "상상·이미지 연결 — 이번 범위 밖(송무 11-28)", "48": "음악·그림·감각 — 이번 범위 밖", "49": "리허설 적용 — 독백 기능에 아직 화면 없음", "51": "출력 모드 — 앱의 화면 형식(JSON 스키마)으로 대신", "52": "구조화 출력 — 앱 스키마(lib/prompts/glue.ts)로 대신" },
+    "analysis": { "31": "제작 정리 — 요청할 때만, 아직 화면 없음" },
+    "philosophy": { "1~3, 5~8": "브랜드 문서(소개 페이지·앱 문구에 반영). AI 실행에는 4절(공통 운영 지침)과 최상위 원칙만" }
+  }
+}

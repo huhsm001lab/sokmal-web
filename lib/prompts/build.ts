@@ -6,6 +6,9 @@ import { LIMITS, type CounterKey } from '../limits';
 import { applyMonoSwitches, DEFAULT_SWITCHES, type PromptSwitches } from './switches';
 import { appendGuide, applyMakeGuide, EMPTY_GUIDE, linePrompt, talkPrompt, variantsWrap, type MonoGuide } from '../guide';
 import { appendNote, matchNote, type WorkNote } from '../notes';
+import { compose, EMPTY_MODULES, hasMods, versionTag, type ModuleSet } from './modules';
+import { analysisModules, analysisPrompt, APP_RULES, modeOf, monoModules, criticModules, pipelineReady, TALK_SCOPE, VIEWS, type View } from './glue';
+import type { PipelineSpec, Stage } from '../mono-pipeline';
 
 export class BadInput extends Error {
   constructor(public code: 'bad_request' | 'prompt_too_large', msg: string) {
@@ -38,7 +41,7 @@ export type Mode = 'exam' | 'pro';
 export type InterpretBase = {
   kind: 'interpret';
   mode: Mode;
-  input: { text: string; work: string; part: boolean; mine: string; char: string; deep?: boolean };
+  input: { text: string; work: string; part: boolean; mine: string; char: string; deep?: boolean; view?: View };
   last: boolean;
 };
 export type MonoCtx = {
@@ -88,9 +91,20 @@ export type Job = {
   review?: string;
   /** 해석에 쓴 검수된 작품 노트 제목 (화면에 표시) */
   note?: string;
+  /** 시스템 프롬프트 (11-28: 기능별로 조합한 원문 지침 모듈 + 앱 규칙). 사용자 입력과 분리 (구현 가이드 05절) */
+  system?: string;
+  /** 독백 파이프라인 단계 (가짜 AI가 단계별로 답하게) */
+  stage?: Stage;
+  /** 독백 생성 → 평가 → 수정 (구현 가이드 10절). 있으면 서버가 단계별로 따로 부름 */
+  pipeline?: PipelineSpec;
+  /** 기록용 프롬프트 버전 (예: 서비스철학V1.0·독백제작V2.1) */
+  promptVersion?: string;
 };
 
 /** 오늘 남은 횟수를 알려 주는 함수 (전문 해석의 "오늘 마지막 답" 판단에 씀) */
+/** 스위치 (monoPipeline이 없으면 켜짐으로) */
+export type Sw = Omit<PromptSwitches, 'monoPipeline'> & { monoPipeline?: boolean };
+
 export type LeftFn = (key: CounterKey) => number;
 
 /* ---------- 입력 정리 ---------- */
@@ -104,6 +118,8 @@ function interpretInput(v: unknown) {
     char: str(o.char, 200, '인물'),
     /** 전문 해석 '깊은 분석' (배우가 켰을 때만) */
     deep: bool(o.deep),
+    /** 전문 해석 관점 (11-28, 대본 분석 V1.0 §32): 배우 / 감독(영화·드라마) / 연출(연극) */
+    view: o.view === 'film' || o.view === 'theatre' ? (o.view as View) : 'actor',
   };
 }
 function monoCtx(v: unknown): MonoCtx {
@@ -186,14 +202,18 @@ function parseBase(v: unknown): Base {
 }
 
 /* ---------- 프롬프트 조립 ---------- */
-export function basePrompt(b: Base, sw: PromptSwitches = DEFAULT_SWITCHES, guide: MonoGuide = EMPTY_GUIDE, note: WorkNote | null = null): string {
+export function basePrompt(b: Base, sw: Sw = DEFAULT_SWITCHES, guide: MonoGuide = EMPTY_GUIDE, note: WorkNote | null = null, mods: ModuleSet = EMPTY_MODULES): string {
   switch (b.kind) {
     case 'interpret':
     {
+      // 11-28: 대본 분석 V1.0 모듈이 있으면 전문 해석은 관점별 분석 요청으로 (입시는 기존 형식 + 시스템에 분석 기준)
+      const analysisOn = hasMods(mods, ...analysisModules(b.input.view || 'actor'));
       const raw =
         b.mode === 'exam'
           ? P.examPromptOf({ text: b.input.text, work: b.input.work, part: b.input.part, mine: b.input.mine })
-          : P.proPromptOf({ ...b.input, last: b.last });
+          : analysisOn
+            ? analysisPrompt({ view: b.input.view || 'actor', deep: !!b.input.deep, text: b.input.text, work: b.input.work, char: b.input.char, mine: b.input.mine })
+            : P.proPromptOf({ ...b.input, last: b.last });
       const extra = b.mode === 'exam' ? guide.exam : b.input.deep && guide.proDeep ? guide.proDeep : guide.pro;
       return appendGuide(appendNote(raw, note), extra);
     }
@@ -219,10 +239,26 @@ function checkMono(b: MonoBase) {
 const MAX_CHAT_TURNS = 40;
 
 /** 요청 하나를 서버가 할 일로 바꾼다 */
-export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAULT_SWITCHES, guide: MonoGuide = EMPTY_GUIDE, notes: WorkNote[] = []): Job {
+/** 기능별 시스템 프롬프트 (구현 가이드 05·06절). 모듈이 하나도 없으면 undefined (예전과 같음) */
+export function systemFor(b: Base | 'talk' | 'light', mods: ModuleSet): { system?: string; promptVersion?: string } {
+  let ids: string[];
+  let tail: string[] = [APP_RULES];
+  if (b === 'talk') {
+    ids = ['master-philosophy'];
+    tail = [TALK_SCOPE, APP_RULES];
+  } else if (b === 'light') ids = ['master-philosophy'];
+  else if (b.kind === 'interpret') ids = analysisModules(b.mode === 'exam' ? 'exam' : b.input.view || 'actor');
+  else if (b.kind === 'mono') ids = monoModules(b.c.kw.mtype);
+  else ids = ['master-philosophy'];
+  if (!ids.some((id) => mods.byId[id])) return {};
+  const c = compose(mods, ids, tail);
+  return { system: c.text, promptVersion: versionTag(mods, c.used) };
+}
+
+export function buildJob(body: unknown, left: LeftFn, sw: Sw = DEFAULT_SWITCHES, guide: MonoGuide = EMPTY_GUIDE, notes: WorkNote[] = [], mods: ModuleSet = EMPTY_MODULES): Job {
   const noteOf = (b: InterpretBase) => matchNote(notes, b.input.work, b.input.text);
-  void sw; // 지침 스위치는 11-28부터 독백에 쓰지 않음 (빼낼 기본 지침이 없음)
   const tag = guide.make ? ' [제작 기준]' : ' [지침 없음]';
+  const vtag = (v?: string) => (v ? ' [' + v + ']' : '');
   if (!isObj(body)) throw new BadInput('bad_request', '요청');
   const user = (content: string): Anthropic.Beta.BetaMessageParam => ({ role: 'user', content });
 
@@ -234,11 +270,13 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
       // 원본과 같은 판단: 이번이 오늘 마지막 1번이면 마무리 답으로 (전문 모드)
       if (mode === 'pro') b.last = left('pro') === 1;
       const note = noteOf(b);
+      const sys = systemFor(b, mods);
       return {
         ...(note ? { note: note.title } : {}),
-        feature: '해석·' + mode + (mode === 'pro' && b.input.deep ? ' [깊게]' : '') + (note ? ' [작품 노트]' : ''),
+        ...sys,
+        feature: '해석·' + mode + (mode === 'pro' && sys.system ? '·' + VIEWS[b.input.view || 'actor'].label : '') + (mode === 'pro' && b.input.deep ? ' [깊게]' : '') + (note ? ' [작품 노트]' : '') + vtag(sys.promptVersion),
         tier: 'main',
-        messages: [user(basePrompt(b, sw, guide, note))],
+        messages: [user(basePrompt(b, sw, guide, note, mods))],
         counter: { key: mode, kind: 'run', limit: LIMITS.daily[mode] },
         base: b,
         refundMeta: true,
@@ -249,9 +287,34 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
       checkMono(b);
       // 갈래 보기 (11-28): 새로 쓰기에서만. 짧은 버전 2~3개, 검수는 하지 않음(고른 갈래로 완성할 때 검수)
       const variants = b.mMode === 'new' && (body.variants === 2 || body.variants === 3) ? body.variants : 0;
+      const sys = systemFor(b, mods);
+      // 11-28 생성 → 평가 → 수정 (독백 제작 V2.1 §38~44): 원문 모듈이 다 있고 새로 쓰기일 때
+      if (!variants && b.mMode === 'new' && pipelineReady(mods, b.c.kw.mtype)) {
+        const m = modeOf(b.c.kw.mtype);
+        const critic = compose(mods, criticModules(b.c.kw.mtype), [APP_RULES]);
+        const version = versionTag(mods, [...monoModules(b.c.kw.mtype), ...criticModules(b.c.kw.mtype)]);
+        return {
+          feature: '독백·new·' + m.mode + (sw.monoPipeline !== false ? '' : ' (평가 끔)') + vtag(version),
+          tier: 'main',
+          messages: [],
+          system: sys.system,
+          promptVersion: version,
+          counter: { key: 'mono', kind: 'run', limit: LIMITS.daily.mono },
+          base: b,
+          refundMeta: false,
+          pipeline: {
+            req: { mtype: b.c.kw.mtype, length: b.c.kw.length, mat: b.c.mat, story: b.c.story, qa: b.qa, memo: b.c.memo, hist: b.hist },
+            rubric: m.rubric,
+            system: { creator: sys.system || '', critic: critic.text },
+            version,
+            evaluate: sw.monoPipeline !== false,
+          },
+        };
+      }
       if (variants) {
         return {
-          feature: '독백·갈래' + tag,
+          ...sys,
+          feature: '독백·갈래' + (sys.system ? '' : tag) + vtag(sys.promptVersion),
           tier: 'main',
           messages: [user(basePrompt(b, sw, guide) + '\n\n' + variantsWrap(variants))],
           counter: { key: 'mono', kind: 'run', limit: LIMITS.daily.mono },
@@ -260,7 +323,8 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
         };
       }
       return {
-        feature: '독백·' + b.mMode + tag,
+        ...sys,
+        feature: '독백·' + b.mMode + (sys.system ? '' : tag) + vtag(sys.promptVersion),
         tier: 'main',
         messages: [user(basePrompt(b, sw, guide))],
         counter: { key: 'mono', kind: 'run', limit: LIMITS.daily.mono },
@@ -288,8 +352,10 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
         msgs.push({ role: 'assistant', content: t.a });
         msgs.push(user(all[i + 1]));
       });
+      const tsys = systemFor('talk', mods);
       return {
-        feature: '연기 대화',
+        ...tsys,
+        feature: '연기 대화' + vtag(tsys.promptVersion),
         tier: 'main',
         messages: msgs,
         counter: { key: 'talk', kind: turns.length ? 'follow' : 'run', limit: LIMITS.daily.talk },
@@ -303,6 +369,7 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
       const line = str(body.line, 500, '고칠 줄').trim();
       if (!text || !line) throw new BadInput('bad_request', '독백과 고칠 줄');
       return {
+        ...systemFor('light', mods),
         feature: '독백·줄 고치기',
         tier: 'light',
         messages: [user(linePrompt(text, line))],
@@ -313,17 +380,18 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
     }
     case 'mono_ask': {
       const c = monoCtx(body.c);
-      return { feature: '독백·질문', tier: 'light', messages: [user(P.askPrompt(c))], counter: null, base: null, refundMeta: false };
+      return { ...systemFor('light', mods), feature: '독백·질문', tier: 'light', messages: [user(P.askPrompt(c))], counter: null, base: null, refundMeta: false };
     }
     case 'image': {
       const b = parseBase({ ...body, kind: 'image' }) as ImageBase;
       const written = [b.input.f.self, b.input.f.char, b.input.f.look, b.input.f.strength].filter(Boolean).length;
       if (written === 0 && b.input.answers.length < 5) throw new BadInput('bad_request', '내 이미지 입력');
-      return { feature: '내 이미지', tier: 'main', messages: [user(basePrompt(b, sw, guide))], counter: null, base: b, refundMeta: false };
+      const isys = systemFor(b, mods);
+      return { ...isys, feature: '내 이미지' + vtag(isys.promptVersion), tier: 'main', messages: [user(basePrompt(b, sw, guide))], counter: null, base: b, refundMeta: false };
     }
     case 'design': {
       const b = parseBase({ ...body, kind: 'design' }) as DesignBase;
-      return { feature: '설계 점검', tier: 'main', messages: [user(basePrompt(b))], counter: null, base: b, refundMeta: false };
+      return { ...systemFor(b, mods), feature: '설계 점검', tier: 'main', messages: [user(basePrompt(b))], counter: null, base: b, refundMeta: false };
     }
     case 'chat': {
       const base = parseBase(body.base);
@@ -349,15 +417,17 @@ export function buildJob(body: unknown, left: LeftFn, sw: PromptSwitches = DEFAU
       }
       // 원본 브라우저 코드와 같은 순서로 대화를 다시 쌓는다
       const chatNote = base.kind === 'interpret' ? noteOf(base) : null;
-      const msgs: Anthropic.Beta.BetaMessageParam[] = [user(basePrompt(base, sw, guide, chatNote)), { role: 'assistant', content: first }];
+      const msgs: Anthropic.Beta.BetaMessageParam[] = [user(basePrompt(base, sw, guide, chatNote, mods)), { role: 'assistant', content: first }];
       turns.forEach((t, i) => {
         msgs.push(user(wrap(t.q, { turn: i + 2, last: false })));
         msgs.push({ role: 'assistant', content: t.a });
       });
       const last = base.kind === 'interpret' && base.mode === 'pro' ? left('pro') === 1 : false;
       msgs.push(user(wrap(q, { turn: turns.length + 2, last })));
+      const csys = systemFor(base, mods);
       return {
-        feature: base.kind === 'interpret' ? '해석·' + base.mode + '·이어서' : '독백·대화' + tag,
+        ...csys,
+        feature: (base.kind === 'interpret' ? '해석·' + base.mode + '·이어서' : '독백·대화' + (csys.system ? '' : tag)) + vtag(csys.promptVersion),
         tier: 'main',
         messages: msgs,
         counter,

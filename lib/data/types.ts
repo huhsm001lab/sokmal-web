@@ -1,3 +1,4 @@
+import type { PromptModule } from '@/lib/prompts/modules';
 import type { Access, Profile } from '../auth';
 import type { WorkNote } from '../notes';
 import type { MonoGuide } from '../guide';
@@ -95,6 +96,9 @@ export interface DataStore {
   removeWaitlist(e: Pick<WaitEntry, 'contact' | 'kind'>): Promise<void>;
   /** 관리자가 넣는 독백 제작·검수 기준 */
   getGuide(): Promise<MonoGuide>;
+  /** 실행 프롬프트 모듈 (11-28, 원문 지침을 절 단위로 자른 것. 관리자만 올림) */
+  getPromptModules(): Promise<PromptModule[]>;
+  setPromptModules(m: PromptModule[]): Promise<void>;
   setGuide(g: MonoGuide): Promise<void>;
   /** 검수 기록 (관리자만 봄, 최근 300건) */
   logReview(r: ReviewLog): Promise<void>;

@@ -264,9 +264,28 @@
 
     /* 독백 지침 스위치 (11-27): 켜고 끄며 비교. 바로 다음 독백부터 모든 테스터에게 적용 */
     const g0 = d.guide || {};
-    const swCard = h('div', { class: 'card' }, h('h3', {}, '독백 지침'),
-      h('p', { class: 'adm-leg' }, '11-28부터 독백에는 기본 지침(7줄)·송무 예시 5편·SOKMAL 약속 줄을 보내지 않아요. 배우의 재료(이야기·답)와 결과 형식만 보내요.'),
-      h('p', { class: 'adm-leg', style: 'margin:0' }, '새 지침을 쓰고 싶으면 아래 「독백」 탭의 제작 기준 칸에 넣고 저장해요. 넣은 글만 그대로 쓰여요. 지금: ' + (g0.make ? '제작 기준 있음 (' + g0.make.length.toLocaleString('ko-KR') + '자)' : '지침 없음') + ' · 검수: ' + (g0.reviewOn && g0.review ? '켜짐' : '꺼짐')));
+    /* 실행 지침 모듈 (11-28, 구현 가이드 03~06절): 원문 지침을 절 단위로 자른 것. 글은 보이지 않고 출처·버전만 */
+    const md = d.modules || { source: 'none', list: [], expected: [] };
+    const have = new Set((md.list || []).map((x) => x.id));
+    const missing = (md.expected || []).filter((id) => !have.has(id));
+    const sw = Object.assign({ monoPipeline: true }, d.switches || {});
+    const pipeBox = h('input', { type: 'checkbox', id: 'sw-monoPipeline', role: 'switch' }); pipeBox.checked = sw.monoPipeline !== false;
+    const pipeState = h('b', { class: 'sw-state' }, pipeBox.checked ? '켜짐' : '꺼짐');
+    pipeBox.addEventListener('change', async () => {
+      pipeBox.disabled = true;
+      const r = await api('POST', { switches: { monoPipeline: pipeBox.checked } }).catch(() => ({ status: 0 }));
+      pipeBox.disabled = false;
+      if (r.status === 200 && r.j.switches) { d.switches = r.j.switches; pipeState.textContent = r.j.switches.monoPipeline ? '켜짐' : '꺼짐'; toast('평가·수정 단계를 ' + (r.j.switches.monoPipeline ? '켰어요' : '껐어요')); }
+      else { pipeBox.checked = !pipeBox.checked; toast('바꾸지 못했어요. 다시 눌러 주세요'); }
+    });
+    const swCard = h('div', { class: 'card' }, h('h3', {}, '실행 지침 (원문 모듈)'),
+      h('p', { class: 'adm-leg' }, '서비스 철학 V1.0 · 독백 제작 V2.1 · 대본 분석 V1.0 원문을 절 단위로 그대로 잘라, 기능마다 필요한 것만 AI에게 보내요. 원문 글은 공개 저장소에 없고 서버 저장소에만 있어요.'),
+      h('p', { class: 'adm-leg', style: 'margin:0 0 6px' }, '지금: ' + ({ store: '서버 저장소에 올린 모듈', local: '내 컴퓨터의 모듈 파일 (개발용)', none: '모듈 없음 — 예전 방식으로 동작' }[md.source] || md.source) + (missing.length ? ' · 빠진 모듈: ' + missing.join(', ') : '')),
+      (md.list || []).length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table' },
+        h('thead', {}, h('tr', {}, ['모듈', '원문', '절', '글자', '지문(sha)', '쓰는 곳'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, md.list.map((m) => h('tr', {}, h('td', {}, h('b', {}, m.id), h('div', { class: 'adm-leg' }, m.title)), h('td', {}, m.doc + ' ' + m.docVersion), h('td', { style: 'white-space:normal;min-width:120px' }, '§' + (m.sections || []).join(',')), h('td', { class: 'num' }, (m.chars || 0).toLocaleString('ko-KR')), h('td', {}, m.sha), h('td', { style: 'white-space:normal;min-width:140px' }, m.use || '')))))) : null,
+      h('label', { class: 'sw-row', for: 'sw-monoPipeline' }, pipeBox, h('span', { class: 'sw-txt' }, h('b', {}, '독백 평가·수정 단계'), h('span', {}, '새로 쓰기: 생성 → 평가(100점표·필수 검수) → 수정(최대 2번) → 재평가. AI를 2~6번 불러 시간·비용이 늘어요. 끄면 생성만 해요.')), pipeState),
+      h('p', { class: 'adm-leg', style: 'margin:0' }, '아래 기준 글 칸은 모듈 위에 덧붙는 추가 기준이에요. 새로 쓰기 독백은 모듈만 쓰고, 다듬기·번안·갈래에는 독백 제작 기준 칸이 덧붙어요.'));
 
     /* 가입·승인 (11-28): 로그인한 사람의 프로필과 승인 */
     const members = d.members || [];
@@ -417,7 +436,8 @@
       h('div', { class: 'card' }, h('h3', {}, '지금 설정'),
         h('dl', { class: 'kv' },
           h('dt', {}, '로그인'), h('dd', {}, !lg.mode ? '초대 코드' : lg.mode === 'fake' ? '시험용 가짜 로그인' : '이메일 코드 로그인' + (lg.approval ? ' · 승인제' : '')),
-          h('dt', {}, '독백 지침'), h('dd', {}, g.make ? '관리자 제작 기준' : '없음 (재료와 형식만)'),
+          h('dt', {}, '실행 지침'), h('dd', {}, md.source === 'none' ? '모듈 없음 (예전 방식)' : (md.list || []).length + '개 모듈' + (missing.length ? ' (빠짐 ' + missing.length + ')' : '')),
+          h('dt', {}, '독백 평가·수정'), h('dd', {}, sw.monoPipeline !== false ? '켜짐' : '꺼짐'),
           h('dt', {}, '독백 검수'), h('dd', {}, g.reviewOn && g.review ? '켜짐 (AI 두 번)' : '꺼짐'),
           h('dt', {}, '작품 노트'), h('dd', {}, wNotes.filter((n) => n.status === '검수됨').length + '편 검수됨 / ' + wNotes.length + '편'),
           h('dt', {}, '저장소'), h('dd', {}, { redis: 'Upstash Redis', supabase: 'Supabase', file: '내 컴퓨터 파일', memory: '서버 메모리(꺼지면 사라짐)' }[m.storage] || m.storage),

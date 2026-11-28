@@ -12,7 +12,7 @@ const LANDING = 'http://127.0.0.1:3998/'; // 가짜 주소(가로채서 소개 �
 const OUT = new URL('./out/', import.meta.url).pathname;
 fs.mkdirSync(OUT, { recursive: true });
 const ADMIN = 'Admin-Test-Code-88';
-const env = { ...process.env, MOCK_AI: '1', SOKMAL_INVITE_CODES: '482913', SOKMAL_ADMIN_CODE: ADMIN, NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, MOCK_AI: '1', SOKMAL_INVITE_CODES: '482913', SOKMAL_ADMIN_CODE: ADMIN, NEXT_TELEMETRY_DISABLED: '1', SOKMAL_NO_LOCAL_MODULES: '1' };
 for (const k of ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'SOKMAL_LOCAL_DATA', 'SOKMAL_LANDING_ORIGINS', 'SOKMAL_DEV_AUTH']) delete env[k];
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], { env, stdio: 'ignore', detached: true });
 const html = fs.readFileSync(new URL('../landing/index.html', import.meta.url), 'utf8').replace('content="https://sokmal-web.vercel.app"', `content="${APP}"`);

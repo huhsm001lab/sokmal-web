@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const PORT = 3102;
 const BASE = `http://127.0.0.1:${PORT}`;
 fs.mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
-const env = { ...process.env, MOCK_AI: '1', SOKMAL_DEV_AUTH: '1', SOKMAL_INVITE_CODES: '482913,705162', NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, MOCK_AI: '1', SOKMAL_DEV_AUTH: '1', SOKMAL_INVITE_CODES: '482913,705162', NEXT_TELEMETRY_DISABLED: '1', SOKMAL_NO_LOCAL_MODULES: '1' };
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], { env, stdio: 'ignore', detached: true });
 let code = 0;
 const b = await chromium.launch();

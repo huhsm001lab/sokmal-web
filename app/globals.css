@@ -326,3 +326,13 @@ html.login:not(.gate-ready) #gate-wait{display:block}
   .adm-sec[data-k="home"]>.card{margin:12px 0 0}
 }
 @media (min-width:900px){.adm-sec[data-k="home"]>.note{grid-column:1/-1;margin:8px 0 0}}
+/* 11-28 독백 설정·검수 결과, 인물·상황 더 정하기 */
+.mono-info{margin:10px 0 4px}
+.mono-info .eval-line{font-size:14px;color:var(--navy);font-weight:600;margin:0 0 6px}
+.mono-info details{border-top:1px solid var(--line);padding:8px 0}
+.mono-info summary{cursor:pointer;font-size:14px;font-weight:600}
+.mono-info .kv-row{display:contents}
+.mono-info ul{margin:4px 0 8px;padding-left:18px;font-size:14px}
+.m-more{margin:10px 0 4px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
+.m-more summary{cursor:pointer;font-weight:600;font-size:15px}
+.m-more input{width:100%}

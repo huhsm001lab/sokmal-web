@@ -12,7 +12,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = new URL('./out/', import.meta.url).pathname;
 fs.mkdirSync(OUT, { recursive: true });
 const ADMIN = 'Admin-Test-Code-77';
-const env = { ...process.env, MOCK_AI: '1', SOKMAL_DEV_AUTH: '1', SOKMAL_INVITE_CODES: '482913,705162', SOKMAL_ADMIN_CODE: ADMIN, NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, MOCK_AI: '1', SOKMAL_DEV_AUTH: '1', SOKMAL_INVITE_CODES: '482913,705162', SOKMAL_ADMIN_CODE: ADMIN, NEXT_TELEMETRY_DISABLED: '1', SOKMAL_NO_LOCAL_MODULES: '1' };
 for (const k of ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'SOKMAL_LOCAL_DATA']) delete env[k];
 const server = spawn('npx', ['next', 'start', '-p', String(PORT)], { env, stdio: 'ignore', detached: true });
 let code = 0;
@@ -86,7 +86,7 @@ try {
   await a.locator('.tag.ok', { hasText: '랜딩 후보' }).waitFor({ timeout: 5000 });
   // 독백 지침 (11-28): 기본 지침 없음 안내, 제작·검수 기준 저장 → 독백 1번 → 배우는 최종본을 받고, 관리자에 검수 기록
   await go('rules');
-  assert.match(await a.locator('.adm-sec[data-k="rules"]').textContent(), /지침 없음/, '독백 지침이 없다고 보여야 함');
+  assert.match(await a.locator('.adm-sec[data-k="rules"]').textContent(), /모듈 없음 — 예전 방식으로 동작/, '모듈이 없으면 예전 방식이라고 보여야 함');
   assert.equal(await a.locator('#sw-monoRules').count(), 0, '지침 스위치는 없어야 함');
   await a.fill('#guide-make', '01. 대사의 자연스러움\n* 읽기 좋은 글보다 말하기 좋은 대사');
   await a.fill('#guide-review', '01. 창작 독백 평가표 (100점 만점)');

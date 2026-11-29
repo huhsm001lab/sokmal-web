@@ -580,7 +580,7 @@ function monoInfo(r){
   const d=r.mono||{},ev=r.evaluation,p=r.pipeline||{};const box=h('div',{class:'mono-info'});
   const MODE_KO={THEATRE_ADMISSION:'입시 독백',SCREEN_AUDITION:'영화·드라마 오디션',THEATRE_AUDITION:'연극 오디션',CREATIVE_WRITING:'창작 독백'};
   if(p.status==='mandatory_fail')box.append(h('div',{class:'note warn'},'필수 검수를 통과하지 못한 초안이에요. 완성본으로 쓰기 전에 아래 검수 결과를 살펴보세요.'));
-  else if(ev)box.append(h('p',{class:'eval-line'},(p.status==='pass'?'AI 검수 통과 · ':'AI 검수 · 보완점이 있어요 · ')+ev.totalScore+' / '+ev.maxScore+'점'+(p.revisions?' · 수정 '+p.revisions+'번':'')+(p.timeCut?' · 시간 때문에 수정을 멈췄어요':'')));
+  else if(ev)box.append(h('p',{class:'eval-line'},(p.status==='pass'?'AI 검수를 거친 독백이에요':'AI 검수를 거쳤어요 · 아래 보완할 점을 살펴보세요')+(p.revisions?' · 고쳐 쓴 횟수 '+p.revisions+'번':'')+(p.timeCut?' · 시간 때문에 고치기를 멈췄어요':'')));
   else if(p.evaluated===false)box.append(h('p',{class:'eval-line'},'평가·수정 단계 없이 쓴 초안이에요.'));
   else if(p.status==='unevaluated')box.append(h('p',{class:'eval-line'},'이번에는 평가를 하지 못했어요. 초안으로 봐 주세요.'));
   const row=(k,v)=>v?h('div',{class:'kv-row'},h('dt',{},k),h('dd',{},v)):null;
@@ -589,15 +589,13 @@ function monoInfo(r){
     row('원창작',d.originality==='original'?'SOKMAL에서 AI와 함께 새로 쓴 글 (기존 작품 아님)':''),row('사용 목적',MODE_KO[d.generationMode]||''),row('장르·스타일',[d.genre,d.dramaticStyle].filter(Boolean).join(' · ')),
     row('인물',d.character),row('상대',d.listener),row('관계',d.relationship),row('상황',d.situation),row('첫 대사 직전',d.momentBefore),row('원하는 것',d.objective),row('막는 것',d.obstacles),row('잃을 수 있는 것',d.stakes),row('예상 길이',secs))));
   if(ev){
-    const crit=h('table',{class:'adm-table'},h('tbody',{},ev.criteria.map(c=>h('tr',{},h('td',{},c.name),h('td',{class:'num'},c.score+' / '+c.max)))));
     const li=(t,a)=>a&&a.length?[h('b',{},t),h('ul',{},a.map(x=>h('li',{},x)))]:[];
-    const fails=(ev.mandatory||[]).filter(m=>m.pass===false);
-    box.append(h('details',{class:'mono-eval'},h('summary',{},'AI 검수 결과 보기'),
-      h('p',{class:'hint'},'AI가 글을 평가표('+ev.rubricVersion+')로 검수한 결과예요. 실제 낭독·공연으로 확인한 게 아니고, 재능이나 합격 가능성과는 관계없어요.'),
-      h('div',{class:'adm-scroll'},crit),...li('잘된 점',ev.strengths),...li('보완할 점',ev.weaknesses),
+    const fails=ev.mandatoryFailed||[];
+    box.append(h('details',{class:'mono-eval'},h('summary',{},'AI 검수에서 나온 것 보기'),
+      h('p',{class:'hint'},'AI가 글을 평가 기준('+ev.rubricVersion+')으로 검수한 결과예요. 실제 낭독·공연으로 확인한 게 아니고, 재능이나 합격 가능성과는 관계없어요. 고를지 고칠지는 당신이 정해요.'),
+      ...li('잘된 점',ev.strengths),...li('보완할 점',ev.weaknesses),
       ...li('다시 볼 대사',(ev.problematicLines||[]).map(x=>'“'+x.line+'” — '+x.problem)),
-      ...li('통과하지 못한 필수 검수',fails.map(m=>m.name+(m.note?' — '+m.note:''))),
-      (r.pipeline&&r.pipeline.rounds&&r.pipeline.rounds.length>1)?h('p',{class:'hint'},'점수 흐름: '+r.pipeline.rounds.map(x=>x.total==null?'?':x.total).join(' → ')):null));
+      ...li('통과하지 못한 필수 검수',fails.map(m=>m.name+(m.note?' — '+m.note:'')))));
   }
   return box;
 }

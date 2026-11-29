@@ -155,8 +155,11 @@ export async function POST(req: Request) {
             truncated: false,
             base: job.base,
             mono: { ...res.data, promptVersion: spec.version },
-            evaluation: ev,
-            pipeline: { status: res.status, revisions: res.revisions, rounds: res.rounds, evaluated: spec.evaluate, timeCut: res.timeCut },
+            // 11-29 송무: 배우에게 점수는 보이지 않게 (점수·항목별 점수·점수 흐름은 관리자 검수 기록에만)
+            evaluation: ev
+              ? { rubricVersion: ev.rubricVersion, strengths: ev.strengths, weaknesses: ev.weaknesses, problematicLines: ev.problematicLines, mandatoryFailed: ev.mandatory.filter((m) => m.pass === false).map((m) => ({ name: m.name, note: m.note })) }
+              : null,
+            pipeline: { status: res.status, revisions: res.revisions, evaluated: spec.evaluate, timeCut: res.timeCut },
             usage: await store.usage(uid, day),
           });
           return;

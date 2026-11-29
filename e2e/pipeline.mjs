@@ -49,11 +49,14 @@ try {
   assert.match(body, /\(고친 대사\)/, '수정본이 나와야 함');
   assert.doesNotMatch(body, /\[설계\]|"dialogue"/, 'JSON·설계가 보이면 안 됨');
   const line = await p.locator('#m-out .eval-line').textContent();
-  assert.match(line, /AI 검수 통과 · 100 \/ 100점 · 수정 1번/);
+  assert.match(line, /AI 검수를 거친 독백이에요 · 고쳐 쓴 횟수 1번/);
+  assert.doesNotMatch(line, /점/, '배우 화면에 점수가 보이면 안 됨');
   await p.locator('#m-out .mono-set summary').click();
   assert.match(await p.locator('#m-out .mono-set').textContent(), /원창작[\s\S]*입시 독백[\s\S]*약 90초 \(글로 본 추정치/);
   await p.locator('#m-out .mono-eval summary').click();
-  assert.match(await p.locator('#m-out .mono-eval').textContent(), /실제 낭독·공연으로 확인한 게 아니고[\s\S]*점수 흐름: 73 → 100/);
+  const evText = await p.locator('#m-out .mono-eval').textContent();
+  assert.match(evText, /실제 낭독·공연으로 확인한 게 아니고[\s\S]*잘된 점/);
+  assert.doesNotMatch(evText, /\d+ \/ \d+|점수/, '검수 내용에도 점수가 없어야 함');
   assert.equal((await usage()).mono.run, 1, '독백 1번으로 셈 (AI는 4번 불러도)');
   await p.screenshot({ path: OUT + '20-pipeline-admission.png', fullPage: true });
 

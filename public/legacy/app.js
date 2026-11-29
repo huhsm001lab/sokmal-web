@@ -421,8 +421,8 @@ async function addRec(rec){if(LIMITS.storageCap&&Store.items.length>=LIMITS.stor
 function saveAction(kind,work,tagsFn,titlePrefix){return text=>({label:'기록함에 저장',primary:true,fn:async()=>{const w=(work()||'').trim();const ok=await addRec({kind,title:(w?w+' · ':'')+titlePrefix,body:text,work:w,tags:tagsFn?tagsFn():[],status:'',source:'AI',ref:''});if(ok)toast('기록함에 저장했어요'+(Store.mode==='memory'?' (이 화면에서는 새로고침하면 사라져요)':''));}});}
 
 /* ---------- 탭 ---------- */
-const VIEWS=['home','about','monologue','analysis','image','records','talk','admin']; /* 이미지 분석은 MVP에서 뒤로 — 코드는 남겨 둠 */
-const TITLES={home:'SOKMAL',about:'SOKMAL 소개',monologue:'독백 만들기',analysis:'해석',records:'내 기록',talk:'연기 대화',image:'내 이미지',admin:'관리자'};
+const VIEWS=['home','about','monologue','analysis','image','records','talk','library','admin']; /* 이미지 분석은 MVP에서 뒤로 — 코드는 남겨 둠 */
+const TITLES={home:'SOKMAL',about:'SOKMAL 소개',monologue:'독백 만들기',analysis:'해석',records:'내 기록',talk:'연기 대화',library:'작품 서재',image:'내 이미지',admin:'관리자'};
 
 /* ---------- 모드 (입시 / 전문) ---------- */
 const MODE_KEY='sokmal.mode';
@@ -443,7 +443,7 @@ $('#mode-top').addEventListener('click',e=>{const b=e.target.closest('button[dat
 $('#mode-pick').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const first=!CHOSEN;setMode(b.dataset.v,!first);if(first){toast((b.dataset.v==='exam'?'입시':'전문')+' 모드로 시작해요');}});
 paintMode();
 const isPro=()=>MODE==='pro';
-function route(){let n=(location.hash||'').replace('#','');if(!VIEWS.includes(n))n='home';VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==n;});$('#back').hidden=n==='home';$('#bar-title').textContent=TITLES[n];window.scrollTo(0,0);if(n==='admin')Admin.open();if(n==='about')paintAboutReview();}
+function route(){let n=(location.hash||'').replace('#','');if(!VIEWS.includes(n))n='home';VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==n;});$('#back').hidden=n==='home';$('#bar-title').textContent=TITLES[n];window.scrollTo(0,0);if(n==='admin')Admin.open();if(n==='about')paintAboutReview();if(n==='library')Lib.open();}
 $('#back').addEventListener('click',()=>{location.hash='#home';});
 /* 11-28 연기 대화: 원리는 분명하게, 선택은 여러 갈래. 질문·답만 들고 서버가 규칙을 붙여 다시 쌓는다 */
 const Talk={log:[],attach:null,busy:false,ctl:null,fb:null};
@@ -476,6 +476,27 @@ async function talkSend(){
 }
 $('#t-send').addEventListener('click',talkSend);
 $('#t-q').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();talkSend();}});
+/* 11-29 작품 서재: 작품 노트(요약)를 보고, 원문은 공개된 곳으로 링크만 (저작권: 글을 옮기지 않음) */
+const Lib={items:null,filter:'all',
+  async open(){if(this.items){this.paint();return;}$('#lib-list').replaceChildren(h('p',{class:'hint'},'불러오는 중…'));
+    try{const res=await fetch('/api/notes',{headers:await Api.headers(),cache:'no-store'});const j=await res.json();this.items=j.notes||[];}catch(e){this.items=null;$('#lib-list').replaceChildren(h('p',{class:'hint'},'불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'));return;}
+    $('#hub-lib').textContent=this.items.length?this.items.length+'편':'';this.paint();},
+  paint(){const q=($('#lib-q').value||'').trim().toLowerCase();
+    const L=(this.items||[]).filter(n=>(this.filter==='ok'?n.status==='검수됨':this.filter==='src'?!!n.sourceUrl:true)&&(!q||[n.title,n.author,...(n.aliases||[])].join(' ').toLowerCase().includes(q)));
+    $('#lib-count').textContent=(this.items||[]).length?L.length+'편':'';
+    if(!L.length){$('#lib-list').replaceChildren(h('p',{class:'hint'},(this.items||[]).length?'맞는 작품이 없어요.':'아직 정리된 작품이 없어요.'));return;}
+    $('#lib-list').replaceChildren(...L.map(n=>{
+      const sec=(t,v)=>v?[h('b',{class:'lib-k'},t),h('div',{class:'lib-v'},v)]:[];
+      const acts=h('div',{class:'out-acts'},
+        n.sourceUrl?h('a',{class:'btn small primary',href:n.sourceUrl,target:'_blank',rel:'noopener noreferrer'},'원문 보기'+(n.sourceName?' ('+n.sourceName.split(' ')[0]+')':'')):null,
+        h('button',{type:'button',class:'btn small',onclick:()=>{$('#a-work').value=n.title;location.hash='#analysis';toast('작품명을 해석에 넣었어요. 본문을 붙여 넣거나 작품명만으로 시작해 보세요');}},'이 작품 해석하기'));
+      return h('details',{class:'card lib-item'},h('summary',{},h('b',{},n.title),h('span',{class:'lib-sub'},' '+(n.author||'')),n.status==='검수됨'?h('span',{class:'tag ok'},'검수됨'):h('span',{class:'tag'},'검수 전')),
+        n.status!=='검수됨'?h('p',{class:'hint'},'아직 사람이 원문과 대조하지 않은 요약이에요. [확인 필요] 표시는 자료마다 달랐던 곳이에요. 원문으로 꼭 확인해 주세요.'):null,
+        ...sec('줄거리',n.summary),...sec('인물과 관계',n.characters),...sec('독백이 나오는 자리',n.monoSpots),
+        n.sourceName?h('p',{class:'hint'},'출처: '+n.sourceName):null,acts);}));}
+};
+$('#lib-q').addEventListener('input',()=>Lib.paint());
+seg($('#lib-filter'),v=>{Lib.filter=v;Lib.paint();});
 window.addEventListener('hashchange',route);
 
 /* ---------- 공통 전문가 기반(EXPERT) ---------- */

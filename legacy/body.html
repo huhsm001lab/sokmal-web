@@ -20,6 +20,7 @@
 <a class="tile" href="#image"><i>나</i><b>내 이미지</b><span>나를 말하면, 참고 자료로 보여 줘요</span></a>
 <a class="tile" href="#records"><i>기</i><b>내 기록</b><span>마음에 든 독백과 해석</span><em id="hub-rec"></em></a>
 <a class="tile wide" href="#talk"><i>대</i><b>연기 대화</b><span>연기를 묻고 같이 생각해요</span><em id="hub-talk"></em></a>
+<a class="tile wide" href="#library"><i>서</i><b>작품 서재</b><span>지정희곡·신춘문예 줄거리와 독백 자리, 원문 보기</span><em id="hub-lib"></em></a>
 <a class="tile soft wide" href="#about"><i>S</i><b>SOKMAL 소개</b><span>우리가 믿는 것, 지키는 약속</span></a>
 <a class="tile soft wide" href="#admin" id="hub-admin" hidden><i>관</i><b>관리자</b><span>테스터·후기·지표 모아 보기 (송무만 보여요)</span></a>
 </div>
@@ -228,6 +229,16 @@
 </div>
 <button class="btn primary big" id="a-run" type="button"><span class="exam-only">정리하기</span><span class="pro-only">시작하기</span></button>
 <div id="a-out"></div>
+</section>
+
+<!-- 작품 서재 (11-29): 작품 노트 요약 + 원문 링크 (원문 글은 싣지 않음) -->
+<section class="view" id="v-library" hidden>
+<h2>작품 서재</h2>
+<p class="lead">작품의 줄거리·인물·독백이 나오는 자리를 정리했어요. 대사는 싣지 않아요. 원문은 「원문 보기」로 공개된 곳에서 읽어요.</p>
+<input type="search" id="lib-q" placeholder="작품명·작가로 찾기" aria-label="작품 찾기">
+<div class="seg" id="lib-filter" style="margin-top:8px"><button type="button" class="on" data-v="all">전체</button><button type="button" data-v="ok">검수된 것만</button><button type="button" data-v="src">원문 링크 있는 것</button></div>
+<p class="hint" id="lib-count" style="margin:8px 0 0"></p>
+<div id="lib-list" class="lib-list"></div>
 </section>
 
 <!-- ④ 창작의 기록 -->

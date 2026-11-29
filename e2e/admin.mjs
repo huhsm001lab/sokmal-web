@@ -114,6 +114,8 @@ try {
   await a.fill('#note-title', '빈 집');
   await a.fill('#note-summary', '어머니와 딸이 오래 산 집을 정리하는 하루.');
   await a.selectOption('#note-status', '검수됨');
+  await a.fill('#note-sourceUrl', 'https://example.com/play');
+  await a.fill('#note-sourceName', '예시신문 2026 신춘문예');
   await a.locator('button', { hasText: '노트 저장' }).click();
   await a.locator('h3', { hasText: '검수된 작품 노트 1편' }).waitFor({ timeout: 5000 });
   await p.goto(BASE + '/#analysis');
@@ -121,6 +123,14 @@ try {
   await p.click('#a-run');
   await p.locator('#a-out .note-badge', { hasText: '검수된 작품 노트 기준' }).waitFor({ timeout: 15000 });
   assert.ok(!(await p.locator('#a-out').textContent()).includes('작품명만으로 정리했어요'), '노트가 있으면 확인 필요 경고 대신 노트 안내');
+  // 작품 서재 (11-29): 노트 요약과 원문 링크(새 탭)만
+  await p.goto(BASE + '/#library');
+  await p.locator('#lib-list .lib-item', { hasText: '빈 집' }).waitFor({ timeout: 8000 });
+  await p.locator('#lib-list .lib-item summary').first().click();
+  const link = p.locator('#lib-list .lib-item a', { hasText: '원문 보기' });
+  assert.equal(await link.getAttribute('href'), 'https://example.com/play');
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.match(await p.locator('#lib-list .lib-item').first().textContent(), /어머니와 딸이 오래 산 집을 정리하는 하루[\s\S]*출처: 예시신문/);
   await a.screenshot({ path: OUT + '07-admin.png', fullPage: true });
   // 폰 화면에서 가로로 넘치지 않는지 (표는 안에서 밀림)
   await a.setViewportSize({ width: 390, height: 844 });

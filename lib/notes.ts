@@ -13,7 +13,27 @@ export type WorkNote = {
   checkedBy: string;
   status: '검수됨' | '초안';
   updatedAt: string;
+  /** 원문이 공개된 곳 (11-29 작품 서재: 「원문 보기」 링크만, 글은 옮기지 않음) */
+  sourceUrl?: string;
+  /** 출처 이름 (예: 조선일보 2026 신춘문예 희곡 당선작) */
+  sourceName?: string;
 };
+
+/** 원문 링크는 http(s)만 */
+export function cleanUrl(v: unknown): string {
+  const u = typeof v === 'string' ? v.trim().slice(0, 500) : '';
+  try {
+    const x = new URL(u);
+    return x.protocol === 'http:' || x.protocol === 'https:' ? x.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+/** 작품 서재(배우 화면)에 보여 줄 모양 */
+export function publicNote(n: WorkNote) {
+  return { id: n.id, title: n.title, aliases: n.aliases, author: n.author, summary: n.summary, characters: n.characters, monoSpots: n.monoSpots, status: n.status, sourceUrl: n.sourceUrl || '', sourceName: n.sourceName || '', updatedAt: n.updatedAt };
+}
 
 export const NOTE_MAX = 200;
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, n) : '');
@@ -40,6 +60,8 @@ export function cleanNote(v: unknown, now = new Date()): WorkNote | null {
     checkedBy: cut(o.checkedBy, 60),
     status: o.status === '검수됨' ? '검수됨' : '초안',
     updatedAt: now.toISOString(),
+    ...(cleanUrl(o.sourceUrl) ? { sourceUrl: cleanUrl(o.sourceUrl) } : {}),
+    ...(cut(o.sourceName, 80) ? { sourceName: cut(o.sourceName, 80) } : {}),
   };
 }
 

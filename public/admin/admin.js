@@ -362,14 +362,14 @@
     const wNotes = d.notes || [];
     const nf = { id: h('input', { type: 'hidden' }) };
     const inp = (k, label, ph, multi) => {
-      const el = multi ? h('textarea', { class: 'guide-ta note-ta', id: 'note-' + k, placeholder: ph, maxlength: k === 'monoSpots' ? '4000' : '6000' }) : h('input', { type: 'text', class: 'note-in', id: 'note-' + k, placeholder: ph, maxlength: '100' });
+      const el = multi ? h('textarea', { class: 'guide-ta note-ta', id: 'note-' + k, placeholder: ph, maxlength: k === 'monoSpots' ? '4000' : '6000' }) : h('input', { type: 'text', class: 'note-in', id: 'note-' + k, placeholder: ph, maxlength: k === 'sourceUrl' ? '500' : '100' });
       nf[k] = el;
       return [h('label', { class: 'f', for: 'note-' + k }, label), el];
     };
     const status = h('select', { id: 'note-status', class: 'note-in' }, h('option', { value: '초안' }, '초안 (서비스에 안 씀)'), h('option', { value: '검수됨' }, '검수됨 (해석에 씀)'));
     const fillNote = (n) => {
       nf.id.value = n ? n.id : '';
-      ['title', 'author', 'summary', 'characters', 'monoSpots', 'checkedBy'].forEach((k) => { nf[k].value = n ? n[k] || '' : ''; });
+      ['title', 'author', 'summary', 'characters', 'monoSpots', 'checkedBy', 'sourceUrl', 'sourceName'].forEach((k) => { nf[k].value = n ? n[k] || '' : ''; });
       nf.aliases.value = n ? (n.aliases || []).join(', ') : '';
       status.value = n ? n.status : '초안';
       noteForm.hidden = false; nf.title.focus();
@@ -378,7 +378,7 @@
     saveN.addEventListener('click', async () => {
       if (!nf.title.value.trim()) { toast('작품명을 넣어 주세요'); return; }
       saveN.disabled = true;
-      const note = { id: nf.id.value || undefined, title: nf.title.value, aliases: nf.aliases.value, author: nf.author.value, summary: nf.summary.value, characters: nf.characters.value, monoSpots: nf.monoSpots.value, checkedBy: nf.checkedBy.value, status: status.value };
+      const note = { id: nf.id.value || undefined, title: nf.title.value, aliases: nf.aliases.value, author: nf.author.value, summary: nf.summary.value, characters: nf.characters.value, monoSpots: nf.monoSpots.value, checkedBy: nf.checkedBy.value, sourceUrl: nf.sourceUrl.value, sourceName: nf.sourceName.value, status: status.value };
       const r = await api('POST', { note }).catch(() => ({ status: 0 }));
       saveN.disabled = false;
       if (r.status === 200 && r.j.note) { d.notes = [...(d.notes || []).filter((x) => x.id !== r.j.note.id), r.j.note]; toast('작품 노트를 저장했어요'); render(d); } else toast(r.j && r.j.error === 'full' ? '노트가 너무 많아요 (200개까지)' : '저장하지 못했어요');
@@ -387,6 +387,7 @@
       h('div', { class: 'note warn' }, '작품의 실제 대사(원문)는 넣지 마세요. 줄거리·인물·위치를 내 말로 요약해 적어요.'),
       nf.id, ...inp('title', '작품명', '예) 빈 집', false), ...inp('aliases', '다른 이름 (쉼표로)', '예) 빈집, The Empty House', false), ...inp('author', '작가', '', false),
       ...inp('summary', '줄거리 (사실만, 사건 흐름)', '', true), ...inp('characters', '인물과 관계', '인물: 한 줄 소개 / 누구와 어떤 관계', true), ...inp('monoSpots', '독백 후보 위치', '막·장 단위 위치 / 무슨 장면인지', true),
+      ...inp('sourceUrl', '원문 링크 (공개된 곳, 선택)', 'https:// — 배우 화면 「원문 보기」로 열려요', false), ...inp('sourceName', '출처 이름', '예) 조선일보 2026 신춘문예 희곡 당선작', false),
       ...inp('checkedBy', '검수한 사람', '예) 송무', false), h('label', { class: 'f', for: 'note-status' }, '상태'), status,
       h('div', { class: 'out-acts' }, saveN, h('button', { type: 'button', class: 'btn', onclick: () => { noteForm.hidden = true; } }, '닫기')));
     const nCardNotes = h('div', { class: 'card' }, h('h3', {}, '검수된 작품 노트 ' + wNotes.length + '편'),
@@ -394,7 +395,7 @@
       h('div', { class: 'out-acts' }, h('button', { type: 'button', class: 'btn', id: 'note-new', onclick: () => fillNote(null) }, '+ 새 노트')),
       noteForm,
       wNotes.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table' },
-        h('thead', {}, h('tr', {}, ['작품', '작가', '상태', '검수', '고친 때', ''].map((x) => h('th', {}, x)))),
+        h('thead', {}, h('tr', {}, ['작품', '작가', '상태', '원문', '검수', '고친 때', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, wNotes.map((n) => {
           const del = h('button', { type: 'button', class: 'btn small' }, '지우기');
           del.addEventListener('click', async () => {
@@ -403,7 +404,7 @@
             if (r.status === 200) { d.notes = (d.notes || []).filter((x) => x.id !== n.id); toast('지웠어요'); render(d); } else toast('지우지 못했어요');
           });
           return h('tr', {}, h('td', {}, n.title + (n.aliases && n.aliases.length ? ' (' + n.aliases.join(', ') + ')' : '')), h('td', {}, n.author || '-'),
-            h('td', {}, h('span', { class: 'tag' + (n.status === '검수됨' ? ' ok' : '') }, n.status)), h('td', {}, n.checkedBy || '-'), h('td', {}, timeOf(n.updatedAt)),
+            h('td', {}, h('span', { class: 'tag' + (n.status === '검수됨' ? ' ok' : '') }, n.status)), h('td', {}, n.sourceUrl ? h('a', { href: n.sourceUrl, target: '_blank', rel: 'noopener' }, '링크') : '-'), h('td', {}, n.checkedBy || '-'), h('td', {}, timeOf(n.updatedAt)),
             h('td', {}, h('div', { class: 'adm-name' }, h('button', { type: 'button', class: 'btn small', onclick: () => fillNote(n) }, '고치기'), del)));
         })))) : h('div', { class: 'adm-leg' }, '아직 없어요.'));
 

@@ -106,13 +106,19 @@ function openApp() {
   say('SOKMAL 창을 열었어요. 안 보이면 브라우저에서 ' + URL_ + ' 를 열어 주세요.');
 }
 
-/** 이 폴더의 실행 파일 (압축 해제 프로그램이 한글 이름을 바꿔도 찾을 수 있게, 확장자로 찾음) */
+/** 실행 파일 위치: 「바탕화면에서-열기」 폴더 (압축 해제 프로그램이 한글 이름을 바꿔도 찾을 수 있게, 확장자로 찾음) */
+const LAUNCH_DIRS = [path.join(ROOT, '바탕화면에서-열기'), ROOT];
 function ownLauncher(ext) {
-  const named = path.join(ROOT, 'SOKMAL 열기' + ext);
-  if (fs.existsSync(named)) return named;
-  const f = fs.readdirSync(ROOT).find((n) => n.toLowerCase().endsWith(ext));
-  if (!f) throw new Error('실행 파일을 찾지 못함');
-  return path.join(ROOT, f);
+  for (const dir of LAUNCH_DIRS) {
+    const named = path.join(dir, 'SOKMAL 열기' + ext);
+    if (fs.existsSync(named)) return named;
+  }
+  for (const dir of LAUNCH_DIRS) {
+    if (!fs.existsSync(dir)) continue;
+    const f = fs.readdirSync(dir).find((n) => n.toLowerCase().endsWith(ext));
+    if (f) return path.join(dir, f);
+  }
+  throw new Error('실행 파일을 찾지 못함');
 }
 
 /* ---------- 4. 바탕화면 바로가기 (처음 한 번, 폴더를 옮기면 다시) ---------- */
@@ -120,7 +126,7 @@ function makeShortcut() {
   if (args.has('--no-shortcut')) return;
   const marker = path.join(ROOT, 'local-data', 'shortcut.txt');
   try {
-    if (fs.readFileSync(marker, 'utf8') === ROOT) return;
+    if (fs.readFileSync(marker, 'utf8') === ROOT + '|v2') return;
   } catch {}
   let made = false;
   try {
@@ -161,7 +167,7 @@ function makeShortcut() {
   }
   if (made) {
     fs.mkdirSync(path.dirname(marker), { recursive: true });
-    fs.writeFileSync(marker, ROOT);
+    fs.writeFileSync(marker, ROOT + '|v2');
     say('바탕화면에 SOKMAL 바로가기를 만들었어요. 다음부터는 그걸 더블클릭하면 돼요.');
   }
 }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # SOKMAL 속말 — 맥에서 더블클릭해서 열기
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 # Finder에서 열면 PATH가 짧아서, Node.js가 흔히 설치되는 곳을 더해 줌
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.volta/bin:$PATH"
 [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1

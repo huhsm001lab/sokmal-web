@@ -28,7 +28,7 @@
 - `legacy/body.html` — 시제품 화면 마크업
 
 ## 바탕화면에서 열기 (내 컴퓨터에서만)
-`바탕화면에서 열기.md` 를 보세요. `SOKMAL 열기.command`(맥) / `SOKMAL 열기.bat`(윈도우)를 더블클릭하면 설치·빌드·서버 켜기·앱 창 열기·바탕화면 바로가기까지 해 줘요(`scripts/launch.mjs`). 키가 없으면 시험 모드(가짜 답), 횟수·비용은 `local-data/sokmal.json`에 남아요.
+[`바탕화면에서-열기/`](바탕화면에서-열기/README.md) 폴더를 보세요. 그 안의 `SOKMAL 열기.command`(맥) / `SOKMAL 열기.bat`(윈도우)를 더블클릭하면 설치·빌드·서버 켜기·앱 창 열기·바탕화면 바로가기까지 해 줘요(`scripts/launch.mjs`). 키가 없으면 시험 모드(가짜 답), 횟수·비용은 `local-data/sokmal.json`에 남아요.
 
 ## 로컬에서 키 없이 돌려 보기 (개발자용)
 ```bash

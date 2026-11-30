@@ -2,11 +2,21 @@
 
 **배우가 자기 이야기로 독백을 만들고, 작품을 읽고, 연습을 기록하는 AI 작업 공간**
 
-- 서비스: https://sokmal-web.vercel.app (로그인·관리자 승인 후 사용)
-- 소개 페이지: https://sokmal-web-2jjt.vercel.app
-- 함께 만든 서비스: [배우의 저장소](https://github.com/huhsm001lab/dialect-coach) — 사투리 코치·대본 분석·연기 노트 (같은 계정으로 로그인)
+| | 링크 |
+|---|---|
+| 🌐 소개 페이지 (누구나 볼 수 있음) | **https://sokmal-web-2jjt.vercel.app** |
+| 🎭 서비스 | https://sokmal-web.vercel.app (가입 후 관리자 승인을 받으면 사용) |
+| 🗂 함께 만든 서비스 | [배우의 저장소](https://github.com/huhsm001lab/dialect-coach) — 사투리 코치·대본 분석·연기 노트 (같은 계정으로 로그인) |
 
 > 국민대학교 AX 실전인재양성과정(AX-startup 부트캠프, 2026.11–12)에서 기획하고, AI 코딩 도구(Claude Code)와 함께 개발·배포한 서비스예요.
+
+## 화면
+
+| 소개 페이지 | 홈 | 독백 만들기 | 연기 대화 |
+|---|---|---|---|
+| <img src="screenshots/0-landing.png" width="200" alt="소개 페이지"> | <img src="screenshots/1-home.png" width="200" alt="홈 화면"> | <img src="screenshots/2-monologue.png" width="200" alt="독백 만들기 화면"> | <img src="screenshots/3-talk.png" width="200" alt="연기 대화 화면"> |
+
+<sub>폰 화면(390px). 개발용 가짜 AI로 실행해서 찍었어요.</sub>
 
 ---
 
@@ -64,6 +74,8 @@ public/admin/   관리자 화면
 landing/        소개 페이지(따로 배포)
 supabase/       데이터베이스 표·보안 규칙
 tests/ · e2e/   단위 테스트, 브라우저 흐름 테스트
+screenshots/    README 화면 사진 (scripts/readme-shots.mjs로 찍음)
+바탕화면에서-열기/  내 컴퓨터에서 더블클릭으로 켜는 파일(윈도우·맥)
 ```
 
 ## 직접 실행해 보기 (AI 키 없이)

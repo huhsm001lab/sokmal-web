@@ -149,6 +149,24 @@
   let MEM = {};
   function label(t) { const m = MEM[t.uid]; return t.name || (m ? m.profile.name : '') || (t.code ? '코드 ' + t.code : '테스터 ' + t.uid.slice(-4)); }
 
+  /* 대기 명단 안내 (12-02 통합 2단계): 어디서 읽었는지 · 예전 신청 옮기기 */
+  function waitNotes(d) {
+    const wi = d.waitInfo || {};
+    if (wi.needEmail) return h('div', { class: 'note warn' }, '대기 명단은 이제 Supabase에 저장돼요. 관리자 코드로 들어오면 예전 사본만 보여요. 「나가기」를 누르고 관리자 이메일로 들어와 주세요.');
+    if (wi.dbError) return h('div', { class: 'note warn' }, 'Supabase 대기 명단을 읽지 못했어요. 003 SQL을 실행했는지, 관리자 이메일이 admins 표에 있는지 확인해 주세요. (지금은 예전 사본을 보여 줘요)');
+    if (wi.source !== 'supabase') return null;
+    if (!wi.oldCount) return h('p', { class: 'adm-leg' }, '✓ Supabase에 저장된 명단이에요.');
+    const btn = h('button', { type: 'button', class: 'btn small' }, '예전 대기 명단 옮기기 (' + wi.oldCount + '명)');
+    btn.addEventListener('click', async () => {
+      if (!confirm('예전 저장소(Redis)에만 있는 ' + wi.oldCount + '명을 Supabase로 옮길까요? 신청 날짜는 그대로 두고, 예전 저장소 쪽은 지우지 않아요.')) return;
+      btn.disabled = true;
+      const r = await api('POST', { waitMigrate: true }).catch(() => ({ status: 0, j: {} }));
+      if (r.status === 200) { toast(r.j.moved + '명 옮겼어요' + (r.j.failed ? ' · ' + r.j.failed + '명 실패' : '')); load(); }
+      else { btn.disabled = false; toast(r.j.error === 'need_email' ? '관리자 이메일로 들어와야 옮길 수 있어요' : '옮기지 못했어요'); }
+    });
+    return h('div', { class: 'note' }, h('p', { style: 'margin:0 0 8px' }, '예전 저장소(Redis)에만 있는 신청이 ' + wi.oldCount + '명 있어요. 옮기면 이 표에 함께 보여요.'), btn);
+  }
+
   function render(d) {
     MEM = Object.fromEntries((d.members || []).map((m) => [m.uid, m]));
     const testers = (d.testers || []).slice().sort((a, b) => (b.last || '').localeCompare(a.last || ''));
@@ -275,7 +293,8 @@
     /* 대기 명단 (소개 페이지에서 남김) */
     const wl = d.waitlist || [];
     const wCard = h('div', { class: 'card' }, h('h3', {}, '대기 명단 ' + wl.length + '명'),
-      h('p', { class: 'adm-leg' }, '소개 페이지에서 초대 코드가 없는 사람이 남긴 연락처예요. 초대 코드 안내에만 쓰고, 지워 달라고 하면 지워 주세요.'),
+      h('p', { class: 'adm-leg' }, '소개 페이지에서 사전 신청한 사람이에요. 시작 안내에만 쓰고, 지워 달라고 하면 지워 주세요.'),
+      waitNotes(d),
       wl.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table' },
         h('thead', {}, h('tr', {}, ['남긴 때', '연락처', '하는 일', '어디서', '한 줄', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, wl.map((w) => {
@@ -284,7 +303,7 @@
             if (!confirm(w.contact + ' 을(를) 대기 명단에서 지울까요?')) return;
             del.disabled = true;
             const r = await api('POST', { waitDelete: { contact: w.contact, kind: w.kind } }).catch(() => ({ status: 0 }));
-            if (r.status === 200) { d.waitlist = (d.waitlist || []).filter((x) => x !== w); toast('지웠어요'); render(d); } else { del.disabled = false; toast('지우지 못했어요'); }
+            if (r.status === 200) { d.waitlist = (d.waitlist || []).filter((x) => x !== w); toast('지웠어요'); render(d); } else { del.disabled = false; toast(r.j.error === 'need_email' ? '관리자 이메일로 들어와야 지울 수 있어요' : '지우지 못했어요'); }
           });
           return h('tr', {}, h('td', {}, timeOf(w.at)), h('td', {}, w.contact), h('td', {}, w.role), h('td', {}, w.source || '-'), h('td', { style: 'white-space:normal;min-width:180px' }, w.note || '-'), h('td', {}, del));
         })))) : h('div', { class: 'adm-leg' }, '아직 없어요.'));

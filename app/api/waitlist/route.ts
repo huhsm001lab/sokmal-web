@@ -3,6 +3,7 @@
 import { clientKey } from '@/lib/invite';
 import { getStore } from '@/lib/server';
 import { cleanWaitlist, waitTooMany } from '@/lib/waitlist';
+import { joinWaitlistDb, waitDbOn } from '@/lib/waitlist-db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,14 @@ export async function POST(req: Request) {
   const e = cleanWaitlist(body);
   if (!e) return reply(req, { error: 'bad_request' }, 400);
   const store = getStore();
+  // 12-02 통합 2단계: Supabase 로그인이 켜져 있으면 Supabase waitlist 표가 기준. 옮기는 동안 Redis에도 같이 남긴다(실패해도 무시)
+  if (waitDbOn()) {
+    const r = await joinWaitlistDb(e);
+    if (r === 'error') return reply(req, { error: 'not_configured' }, 503);
+    if (r === 'full') return reply(req, { error: 'full' }, 503);
+    if (store) await store.addWaitlist(e).catch(() => null);
+    return reply(req, { ok: true });
+  }
   if (!store) return reply(req, { error: 'not_configured' }, 503);
   const r = await store.addWaitlist(e);
   if (r === 'full') return reply(req, { error: 'full' }, 503);

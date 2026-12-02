@@ -53,3 +53,25 @@ describe('대기 명단 저장', () => {
     expect(waitTooMany('1.2.3.4', 1000 + 11 * 60_000)).toBe(false);
   });
 });
+
+describe('대기 명단 Supabase 옮기기 (12-02 통합 2단계)', () => {
+  it('표의 한 줄을 관리자 화면 모양으로', async () => {
+    const { rowToEntry } = await import('@/lib/waitlist-db');
+    expect(rowToEntry({ contact_key: 'a@b.kr', contact: 'A@b.kr', kind: 'email', role: '배우', note: '한 줄', source: '릴스·쇼츠', created_at: '2026-12-02T01:00:00Z', notified_at: null }))
+      .toEqual({ contact: 'A@b.kr', kind: 'email', role: '배우', note: '한 줄', source: '릴스·쇼츠', at: '2026-12-02T01:00:00Z', notifiedAt: null });
+  });
+  it('예전 저장소에만 있는 신청 고르기: 이메일 대소문자 · 휴대폰 모양은 같은 사람', async () => {
+    const { onlyInOld } = await import('@/lib/waitlist-db');
+    const at = '2026-11-30T00:00:00Z';
+    const old = [
+      { contact: 'Actor@Example.com', kind: 'email' as const, role: '배우', note: '', at },
+      { contact: '010-1234-5678', kind: 'phone' as const, role: '입시생', note: '', at },
+      { contact: 'new@example.com', kind: 'email' as const, role: '기타', note: '', at },
+    ];
+    const db = [
+      { contact: 'actor@example.com', kind: 'email' as const, role: '배우', note: '', at },
+      { contact: '01012345678', kind: 'phone' as const, role: '입시생', note: '', at },
+    ];
+    expect(onlyInOld(old, db).map((w) => w.contact)).toEqual(['new@example.com']);
+  });
+});

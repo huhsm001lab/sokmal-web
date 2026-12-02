@@ -8,6 +8,7 @@ import { cleanGuide } from '@/lib/guide';
 import { cleanNote, NOTE_MAX } from '@/lib/notes';
 import { approvalOn, authMode, ownerEmails } from '@/lib/auth';
 import { getStore, json, storeKind } from '@/lib/server';
+import { adminTokenOf, deleteWaitlistDb, listWaitlistDb, migrateWaitlistDb, onlyInOld, waitDbOn } from '@/lib/waitlist-db';
 import { cleanModules, clearModuleCache, localModules, moduleMeta, MODULE_IDS } from '@/lib/prompts/modules';
 
 export const runtime = 'nodejs';
@@ -34,11 +35,24 @@ export async function GET(req: Request) {
   if (!snap) return json({ error: 'unsupported' }, 501);
   // 예전 기록에 키가 남아 있어도 화면에는 가려서 보냄
   snap.calls = snap.calls.map((c) => ({ ...c, model: hideKeys(c.model), ...(c.detail ? { detail: hideKeys(c.detail) } : {}) }));
+  // 대기 명단 (12-02 통합 2단계): Supabase가 기준. 관리자 이메일로 들어와야 볼 수 있음(관리자 키를 쓰지 않으므로)
+  const oldWait = await s.waitlist();
+  let waitlist = oldWait;
+  let waitInfo: { source: 'redis' | 'supabase'; oldCount: number; needEmail: boolean; dbError: boolean } = { source: 'redis', oldCount: 0, needEmail: false, dbError: false };
+  if (waitDbOn()) {
+    const tok = await adminTokenOf(req);
+    const db = tok ? await listWaitlistDb(tok) : null;
+    if (db) {
+      waitlist = db;
+      waitInfo = { source: 'supabase', oldCount: onlyInOld(oldWait, db).length, needEmail: false, dbError: false };
+    } else waitInfo = { source: 'redis', oldCount: 0, needEmail: !tok, dbError: !!tok };
+  }
   return json({
     ...snap,
     monthCostKrw: await s.costSince(kstMonthStartIso()),
     switches: await s.getSwitches(),
-    waitlist: await s.waitlist(),
+    waitlist,
+    waitInfo,
     guide: await s.getGuide(),
     // 실행 프롬프트 모듈 (11-28): 서버 저장소에 올린 것(글은 빼고 출처·버전만). 없으면 로컬 파일 여부
     modules: await (async () => {
@@ -66,7 +80,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const s = await gate(req);
   if (s instanceof Response) return s;
-  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown } };
+  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown }; waitMigrate?: unknown };
   try {
     b = await req.json();
   } catch {
@@ -84,8 +98,22 @@ export async function POST(req: Request) {
     return json({ ok: true });
   }
   if (b.waitDelete && typeof b.waitDelete.contact === 'string' && (b.waitDelete.kind === 'email' || b.waitDelete.kind === 'phone')) {
-    await s.removeWaitlist({ contact: b.waitDelete.contact, kind: b.waitDelete.kind });
+    const w = { contact: b.waitDelete.contact, kind: b.waitDelete.kind as 'email' | 'phone' };
+    if (waitDbOn()) {
+      const tok = await adminTokenOf(req);
+      if (!tok) return json({ error: 'need_email' }, 403);
+      if (!(await deleteWaitlistDb(tok, w))) return json({ error: 'db_error' }, 502);
+    }
+    await s.removeWaitlist(w); // 옮기는 동안 Redis 쪽 사본도 같이 지움
     return json({ ok: true });
+  }
+  if (b.waitMigrate === true) {
+    if (!waitDbOn()) return json({ error: 'bad_request' }, 400);
+    const tok = await adminTokenOf(req);
+    if (!tok) return json({ error: 'need_email' }, 403);
+    const r = await migrateWaitlistDb(tok, await s.waitlist());
+    if (!r) return json({ error: 'db_error' }, 502);
+    return json({ ok: true, ...r });
   }
   if (b.access && typeof b.access.uid === 'string' && /^[A-Za-z0-9-]{4,80}$/.test(b.access.uid) && (b.access.v === 'approved' || b.access.v === 'pending' || b.access.v === 'blocked')) {
     await s.setAccess(b.access.uid, b.access.v);

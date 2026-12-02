@@ -55,7 +55,7 @@ try {
   await p.check('#w-agree');
   await p.fill('#w-note', '오디션마다 같은 독백만 하게 돼요');
   await p.click('#w-go');
-  await p.waitForFunction(() => /신청 고마워/.test(document.querySelector('#w-msg').textContent), null, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' / 메시지: ' + (await p.textContent('#w-msg'))); });
+  await p.waitForFunction(() => /신청해 주셔서 고마워요/.test(document.querySelector('#w-msg').textContent), null, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' / 메시지: ' + (await p.textContent('#w-msg'))); });
 
   // 관리자에서 보임 → 지우기
   const a = await b.newPage({ viewport: { width: 1280, height: 900 } });

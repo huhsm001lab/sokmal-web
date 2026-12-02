@@ -55,6 +55,9 @@ section{padding:56px 0;border-top:1px solid var(--line)}
 .k{font-weight:700;color:var(--navy);margin:0 0 6px!important}
 .n{color:var(--accent);font-weight:700;font-size:13px;display:block;margin-bottom:4px}
 .steps .card{background:var(--bg2);border:0}
+.steps .card.soon{background:transparent;border:1px dashed var(--line)}
+.badge{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 10px;margin-left:6px;vertical-align:2px}
+h2.big{font-size:clamp(30px,6.4vw,48px);line-height:1.2;margin-bottom:16px}
 .ask{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px;max-width:680px}
 .ask p{margin:6px 0}
 .ask .q{font-weight:700}
@@ -133,9 +136,8 @@ footer{padding:48px 0 64px;text-align:center;border-top:1px solid var(--line)}
       <p class="small">질문은 이해를 돕는 예시야. 실제 질문은 네 답에 따라 달라져.</p>
     </section>
 
-    <!-- 4. 여러 해석 · 사투리 (기존 첫 화면 문구 살림) -->
+    <!-- 4. 여러 해석 · 사투리 -->
     <section aria-labelledby="t-many">
-      <p class="eye">당신의 상상에는 정답이 없습니다.</p>
       <h2 id="t-many">답 하나 말고, 갈래 여러 개.</h2>
       <p class="sub">방향을 여러 개 펼쳐 줄게. 고르는 건 너야.</p>
       <div class="grid opts" aria-label="해석 예시 세 갈래 중 하나를 고른 모습">
@@ -146,14 +148,20 @@ footer{padding:48px 0 64px;text-align:center;border-top:1px solid var(--line)}
       <p class="small">✦ 사투리 배역이면 대사도 같이 준비해.</p>
     </section>
 
-    <!-- 5. 할 수 있는 것 (기존 '창작의 여섯 순간' 중 지금 쓸 수 있는 3개 살림) -->
+    <!-- 5. 창작의 여섯 순간 (기존 구역 6개 모두 살림 + 기존 첫 화면 문구·소개글) -->
     <section aria-labelledby="t-can">
-      <h2 id="t-can">속말에서 할 수 있는 것</h2>
+      <p class="eye">창작의 여섯 순간</p>
+      <h2 id="t-can" class="big">당신의 상상에는<br>정답이 없습니다.</h2>
+      <p class="sub">처음 독백을 준비하는 순간부터 하나의 작품이 완성되기까지. 쓰고, 읽고, 생각하고, 상상하고, 질문하고, 표현하는 모든 창작의 순간을 함께해. AI가 너를 대신해 창작하는 게 아니라, 네가 더 깊이 창작할 수 있도록.</p>
       <div class="grid g3 steps">
         <div class="card"><span class="n">만들다</span><p class="k">독백 만들기</p><p>묻고 쓰기, 갈래 보고 고르기, 줄마다 내 말로 고치기, 초안 다듬기, 번안하기.</p></div>
         <div class="card"><span class="n">이해하다</span><p class="k">해석</p><p>줄거리·인물은 사실대로. 사실과 해석을 나눠 보고, 주제는 여러 갈래로 보여 줘.</p></div>
+        <div class="card soon"><span class="n">상상하다</span><p class="k">상상 <span class="badge">준비 중</span></p><p>이미지·영상·음악으로 인물의 세계를 상상하게 도와. 모범답안이 아니라 자극으로.</p></div>
         <div class="card"><span class="n">질문하다</span><p class="k">연기 대화</p><p>정답보다 좋은 질문. 원리는 분명하게, 선택은 여러 갈래로.</p></div>
+        <div class="card"><span class="n">탐구하다</span><p class="k">내 이미지 · 내 기록</p><p>사진 없이 나를 말해 보고, 고르고 고친 과정을 남겨.</p></div>
+        <div class="card"><span class="n">표현하다</span><p class="k">너의 몫</p><p>연기·집필·연출은 네가 해. 우리는 연기 방식을 정해 주지 않아.</p></div>
       </div>
+      <p class="small">정해진 순서가 아니라, 서로 이어지고 다시 시작되는 경험이야.</p>
     </section>
 
     <!-- 6. 약속 (기존 '우리가 지키는 약속' 살림) -->

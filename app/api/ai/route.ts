@@ -8,6 +8,8 @@ import { BadInput, buildJob, isMetaReply, type Job } from '@/lib/prompts/build';
 import { DEFAULT_SWITCHES } from '@/lib/prompts/switches';
 import { EMPTY_GUIDE, parseReview, reviewWrap } from '@/lib/guide';
 import { gateOf, getStore, inviteCodeOf, json, userIdOf } from '@/lib/server';
+import { authOn, verifyUser } from '@/lib/auth';
+import { accessFor, refundTrial, reserveTrial } from '@/lib/access-db';
 import { loadModules } from '@/lib/prompts/modules';
 import { OUT_OF_SCOPE, renderMono } from '@/lib/prompts/glue';
 import { PipelineError, runPipeline } from '@/lib/mono-pipeline';
@@ -68,13 +70,28 @@ export async function POST(req: Request) {
     }
   }
 
-  // 하루 횟수 예약 (먼저 올리고, 실패하면 돌려줌)
   const c = job.counter;
+  // 12-02 통합 3단계: 무료 체험 중이면 '새로 만들기 · 새로 해석하기'(run)마다 무료 횟수 1번 (Supabase reserve_ai). 이어서 묻기는 하루 횟수로만
+  const who = authOn() ? await verifyUser(req) : null;
+  let trialId: number | null = null;
+  if (who && c && c.kind === 'run' && (await accessFor(who, store.getAccess.bind(store))).trial) {
+    const t = await reserveTrial(who, c.key);
+    if (!t.ok) {
+      if (t.reason === 'trial_used') return json({ error: 'trial_used', key: c.key, limit: t.limit ?? null }, 429);
+      if (t.reason === 'blocked') return json({ error: 'blocked' }, 403);
+      return json({ error: 'not_configured' }, 503);
+    }
+    trialId = t.id;
+  }
+
+  // 하루 횟수 예약 (먼저 올리고, 실패하면 돌려줌)
   if (c && !(await store.reserve(uid, day, c.key, c.kind, c.limit))) {
+    if (who) await refundTrial(who, trialId);
     return json({ error: 'daily_limit', key: c.key, usage: await store.usage(uid, day) }, 429);
   }
   const refund = async () => {
     if (c) await store.refund(uid, day, c.key, c.kind).catch((e) => console.error('[sokmal] 횟수 돌려주기 실패', e));
+    if (who) await refundTrial(who, trialId);
   };
 
   const ctl = new AbortController();

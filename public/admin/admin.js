@@ -149,6 +149,23 @@
   let MEM = {};
   function label(t) { const m = MEM[t.uid]; return t.name || (m ? m.profile.name : '') || (t.code ? '코드 ' + t.code : '테스터 ' + t.uid.slice(-4)); }
 
+  /* 승인 상태 안내 (12-02 통합 3단계): 어디서 읽었는지 · 예전 승인 상태 옮기기 */
+  function accessNotes(d) {
+    const ai = d.accessInfo || {};
+    if (ai.needEmail) return h('div', { class: 'note warn' }, '승인 상태는 이제 Supabase에 저장돼요. 관리자 코드로 들어오면 예전 사본만 보이고 바꿀 수 없어요. 「나가기」를 누르고 관리자 이메일로 들어와 주세요.');
+    if (ai.dbError) return h('div', { class: 'note warn' }, 'Supabase 승인 상태를 읽지 못했어요. 003 SQL과 admins 표를 확인해 주세요. (지금은 예전 사본을 보여 줘요)');
+    if (ai.source !== 'supabase' || !ai.oldCount) return null;
+    const btn = h('button', { type: 'button', class: 'btn small' }, '예전 승인 상태 옮기기 (' + ai.oldCount + '명)');
+    btn.addEventListener('click', async () => {
+      if (!confirm('예전 저장소(Redis)에만 있는 승인 · 막음 ' + ai.oldCount + '명을 Supabase로 옮길까요? 예전 저장소 쪽은 지우지 않아요.')) return;
+      btn.disabled = true;
+      const r = await api('POST', { accessMigrate: true }).catch(() => ({ status: 0, j: {} }));
+      if (r.status === 200) { toast(r.j.moved + '명 옮겼어요' + (r.j.failed ? ' · ' + r.j.failed + '명 실패' : '')); load(); }
+      else { btn.disabled = false; toast(r.j && r.j.error === 'need_email' ? '관리자 이메일로 들어와야 옮길 수 있어요' : '옮기지 못했어요'); }
+    });
+    return h('div', { class: 'note' }, h('p', { style: 'margin:0 0 8px' }, '예전 저장소(Redis)에만 있는 승인 · 막음이 ' + ai.oldCount + '명 있어요. 옮겨도 지금 쓰는 방식은 그대로예요.'), btn);
+  }
+
   /* 대기 명단 안내 (12-02 통합 2단계): 어디서 읽었는지 · 예전 신청 옮기기 */
   function waitNotes(d) {
     const wi = d.waitInfo || {};
@@ -369,13 +386,14 @@
       b.addEventListener('click', async () => {
         b.disabled = true;
         const r = await api('POST', { access: { uid: m.uid, v } }).catch(() => ({ status: 0 }));
-        if (r.status === 200) { m.access = v; toast(m.profile.name + ': ' + ACC[v]); render(d); } else { b.disabled = false; toast('바꾸지 못했어요'); }
+        if (r.status === 200) { m.access = v; toast(m.profile.name + ': ' + ACC[v]); render(d); } else { b.disabled = false; toast(r.j && r.j.error === 'need_email' ? '관리자 이메일로 들어와야 바꿀 수 있어요' : '바꾸지 못했어요'); }
       });
       return b;
     };
     const waitN = members.filter((m) => m.access === 'pending').length;
     const mCard = !lg.mode ? null : h('div', { class: 'card' }, h('h3', {}, '가입·승인' + (waitN ? ' — 대기 ' + waitN + '명' : '')),
-      h('p', { class: 'adm-leg' }, (lg.approval ? '승인한 사람만 AI 기능을 쓸 수 있어요.' : '승인제가 꺼져 있어요(SOKMAL_APPROVAL=off). 가입하면 바로 써요.') + (lg.owners ? '' : ' 관리자 이메일(SOKMAL_OWNER_EMAILS)이 비어 있어요.') + (lg.mode === 'fake' ? ' 지금은 시험용 가짜 로그인이에요.' : '')),
+      h('p', { class: 'adm-leg' }, (lg.approval ? ((d.accessInfo || {}).trialOpen ? '무료 체험이 켜져 있어요(SOKMAL_TRIAL_OPEN=1). 승인 전에도 무료 횟수 안에서 AI를 써요.' : '승인한 사람만 AI 기능을 쓸 수 있어요. (무료 체험 스위치 꺼짐)') : '승인제가 꺼져 있어요(SOKMAL_APPROVAL=off). 가입하면 바로 써요.') + (lg.owners ? '' : ' 관리자 이메일(SOKMAL_OWNER_EMAILS)이 비어 있어요.') + (lg.mode === 'fake' ? ' 지금은 시험용 가짜 로그인이에요.' : '')),
+      accessNotes(d),
       members.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table' },
         h('thead', {}, h('tr', {}, ['가입', '이름', '이메일', '하는 일', '소속', '상태', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, members.slice().sort((a, b) => (a.access === 'pending' ? -1 : 0) - (b.access === 'pending' ? -1 : 0)).map((m) => h('tr', {},

@@ -1,5 +1,6 @@
 // 서버 공통: 사용자 확인 + 저장소
-import { approvalOn, authOn, ownerEmails, verifyUser, type Access, type AuthUser } from './auth';
+import { authOn, verifyUser, type Access, type AuthUser } from './auth';
+import { accessFor } from './access-db';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { config, supabaseOn } from './config';
 import path from 'node:path';
@@ -91,11 +92,8 @@ export async function gateOf(req: Request): Promise<'login_required' | 'profile_
   return a === 'approved' ? null : a;
 }
 
-/** 승인 상태: 관리자 이메일은 늘 승인, 승인제를 끄면 블록만 아니면 승인 */
+/** 승인 상태: 관리자 이메일은 늘 승인, 승인제를 끄면 블록만 아니면 승인.
+ *  12-02 통합 3단계: Supabase access 표가 기준(없으면 예전 Redis 값), 무료 체험 스위치가 켜져 있으면 승인 전에도 통과 → lib/access-db.ts */
 export async function accessOf(user: AuthUser, get: (uid: string) => Promise<Access | null>): Promise<Access> {
-  if (ownerEmails().includes(user.email)) return 'approved';
-  const a = await get(user.id);
-  if (a === 'blocked') return 'blocked';
-  if (!approvalOn()) return 'approved';
-  return a || 'pending';
+  return (await accessFor(user, get)).access;
 }

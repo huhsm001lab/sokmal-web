@@ -8,6 +8,7 @@ import { cleanGuide } from '@/lib/guide';
 import { cleanNote, NOTE_MAX } from '@/lib/notes';
 import { approvalOn, authMode, ownerEmails } from '@/lib/auth';
 import { getStore, json, storeKind } from '@/lib/server';
+import { accessDbOn, accessToMove, listAccessDb, setAccessDb, trialOpen, type DbAccess } from '@/lib/access-db';
 import { adminTokenOf, deleteWaitlistDb, listWaitlistDb, migrateWaitlistDb, onlyInOld, waitDbOn } from '@/lib/waitlist-db';
 import { cleanModules, clearModuleCache, localModules, moduleMeta, MODULE_IDS } from '@/lib/prompts/modules';
 
@@ -47,6 +48,21 @@ export async function GET(req: Request) {
       waitInfo = { source: 'supabase', oldCount: onlyInOld(oldWait, db).length, needEmail: false, dbError: false };
     } else waitInfo = { source: 'redis', oldCount: 0, needEmail: !tok, dbError: !!tok };
   }
+  // 승인 상태 (12-02 통합 3단계): Supabase access 표가 기준, 없으면 예전 Redis 값. 관리자 이메일로 들어와야 읽을 수 있음
+  const oldMembers = await s.members();
+  let members = oldMembers;
+  let accessInfo: { source: 'redis' | 'supabase'; oldCount: number; needEmail: boolean; dbError: boolean; trialOpen: boolean } = { source: 'redis', oldCount: 0, needEmail: false, dbError: false, trialOpen: trialOpen() };
+  if (accessDbOn()) {
+    const tok = await adminTokenOf(req);
+    const db: Map<string, DbAccess> | null = tok ? await listAccessDb(tok) : null;
+    if (db) {
+      members = oldMembers.map((m) => {
+        const v = db.get(m.uid);
+        return v ? { ...m, access: v === 'trial' ? ('pending' as const) : v } : m;
+      });
+      accessInfo = { ...accessInfo, source: 'supabase', oldCount: accessToMove(oldMembers, db).length };
+    } else accessInfo = { ...accessInfo, needEmail: !tok, dbError: !!tok };
+  }
   return json({
     ...snap,
     monthCostKrw: await s.costSince(kstMonthStartIso()),
@@ -62,7 +78,8 @@ export async function GET(req: Request) {
     reviews: await s.reviews(50),
     notes: await s.notes(),
     // 관리자 이메일은 늘 승인으로 보이게 (실제 판단과 같게)
-    members: (await s.members()).map((m) => (ownerEmails().includes(m.profile.email.toLowerCase()) ? { ...m, access: 'approved' as const, owner: true } : m)),
+    accessInfo,
+    members: members.map((m) => (ownerEmails().includes(m.profile.email.toLowerCase()) ? { ...m, access: 'approved' as const, owner: true } : m)),
     login: { mode: authMode(), approval: approvalOn(), owners: ownerEmails().length },
     meta: {
       storage: storeKind(),
@@ -80,7 +97,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const s = await gate(req);
   if (s instanceof Response) return s;
-  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown }; waitMigrate?: unknown };
+  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown }; waitMigrate?: unknown; accessMigrate?: unknown };
   try {
     b = await req.json();
   } catch {
@@ -116,8 +133,27 @@ export async function POST(req: Request) {
     return json({ ok: true, ...r });
   }
   if (b.access && typeof b.access.uid === 'string' && /^[A-Za-z0-9-]{4,80}$/.test(b.access.uid) && (b.access.v === 'approved' || b.access.v === 'pending' || b.access.v === 'blocked')) {
-    await s.setAccess(b.access.uid, b.access.v);
+    if (accessDbOn()) {
+      const tok = await adminTokenOf(req);
+      if (!tok) return json({ error: 'need_email' }, 403);
+      if (!(await setAccessDb(tok, b.access.uid, b.access.v))) return json({ error: 'db_error' }, 502);
+    }
+    await s.setAccess(b.access.uid, b.access.v); // 옮기는 동안 Redis에도 사본
     return json({ ok: true });
+  }
+  if (b.accessMigrate === true) {
+    if (!accessDbOn()) return json({ error: 'bad_request' }, 400);
+    const tok = await adminTokenOf(req);
+    if (!tok) return json({ error: 'need_email' }, 403);
+    const db = await listAccessDb(tok);
+    if (!db) return json({ error: 'db_error' }, 502);
+    let moved = 0;
+    let failed = 0;
+    for (const m of accessToMove(await s.members(), db)) {
+      if (await setAccessDb(tok, m.uid, m.access)) moved++;
+      else failed++;
+    }
+    return json({ ok: true, moved, failed });
   }
   if (b.note && typeof b.note === 'object') {
     const n = cleanNote(b.note);

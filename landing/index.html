@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SOKMAL 속말 — 당신의 상상에는 정답이 없습니다</title>
-<meta name="description" content="입시 준비생부터 배우·작가·감독·연출가까지. AI가 대신 창작하는 곳이 아니라, 당신이 더 깊이 창작할 수 있는 곳.">
-<meta property="og:title" content="SOKMAL 속말 — 당신의 상상에는 정답이 없습니다">
-<meta property="og:description" content="AI가 당신을 대신해 창작하는 것이 아니라, 당신이 더 깊이 창작할 수 있도록.">
+<title>SOKMAL 속말 — 배우의 저장소 · 사전 신청</title>
+<meta name="description" content="내 이야기가 독백이 된다. 속말은 먼저 물어보고, 해석은 여러 갈래로 펼쳐 줘. 먼저 써 볼 배우를 찾고 있어.">
+<meta property="og:title" content="SOKMAL 속말 — 독백, 또 그거야?">
+<meta property="og:description" content="속말은 먼저 물어봐. 네가 겪은 일, 네 생각이 독백의 재료가 돼. 사전 신청 기간엔 무료.">
 <meta property="og:type" content="website">
 <meta name="sokmal-app" content="https://sokmal-web.vercel.app">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +38,7 @@ a{color:inherit}
 .btn.primary{background:var(--navy);color:var(--on-navy)}
 .btn.ghost{border-color:var(--line);color:var(--navy);background:var(--card)}
 .btn:focus-visible,.pill:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.6;cursor:wait}
 .eye{color:var(--accent);font-weight:700;font-size:14px;margin:0 0 10px;letter-spacing:.02em}
 h1{font-size:clamp(32px,7.4vw,60px);line-height:1.18;letter-spacing:-.02em;color:var(--navy);margin:0;font-weight:900}
 h2{font-size:clamp(23px,4.6vw,34px);line-height:1.3;letter-spacing:-.01em;color:var(--navy);margin:0 0 10px;font-weight:900}
@@ -53,27 +54,25 @@ section{padding:56px 0;border-top:1px solid var(--line)}
 .card p{margin:0}
 .k{font-weight:700;color:var(--navy);margin:0 0 6px!important}
 .n{color:var(--accent);font-weight:700;font-size:13px;display:block;margin-bottom:4px}
-.soon{border-style:dashed}
-.badge{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 10px;margin-left:6px;vertical-align:2px}
 .steps .card{background:var(--bg2);border:0}
-.ask{margin:22px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.ask{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px;max-width:680px}
 .ask p{margin:6px 0}
 .ask .q{font-weight:700}
 .ask .q::before{content:'Q. ';color:var(--accent)}
+.punch{font-weight:900;color:var(--navy);font-size:clamp(18px,3vw,22px);margin:22px 0 0}
+/* 여러 해석: 세 갈래 중 하나를 고른 모습 */
+.opts{grid-template-columns:repeat(3,1fr);max-width:520px}
+.opts .card{text-align:center;padding:16px 8px}
+.opts .card.pick{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.opts .card.pick .k,.opts .card.pick .n{color:var(--on-navy)}
 .band{background:var(--navy);color:var(--on-navy);border-radius:20px;padding:32px 26px;border:0}
 .band h2{color:var(--on-navy)}
 .band ul{margin:10px 0 0;padding-left:20px}
 .band li{margin:6px 0}
-.road{display:grid;gap:14px}
-@media (min-width:760px){.road{grid-template-columns:repeat(3,1fr)}}
-.stage{border-top:6px solid var(--navy);padding:16px 2px 0}
-.stage.next{border-top-color:var(--accent)}
-.stage.far{border-top-color:var(--line)}
-.stage b{display:block;font-size:19px;color:var(--navy);margin:2px 0 6px}
-.stage p{margin:0;color:var(--muted)}
-/* 대기 명단 */
+/* 사전 신청 */
 .join{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px;max-width:640px}
-label.f{display:block;font-weight:700;font-size:15px;margin:16px 0 6px}
+.f{display:block;font-weight:700;font-size:15px;margin:16px 0 6px}
+.need{color:var(--accent);font-size:13px;margin-left:4px}
 .hint{font-weight:400;color:var(--muted);font-size:13px}
 input[type=text],input[type=email],textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 textarea{min-height:84px;resize:vertical}
@@ -89,7 +88,6 @@ textarea{min-height:84px;resize:vertical}
 .msg.ok{color:var(--ok)}
 footer{padding:48px 0 64px;text-align:center;border-top:1px solid var(--line)}
 .tag{font-size:clamp(20px,4.4vw,26px);font-weight:900;color:var(--navy);margin:0 0 16px}
-footer .small a{color:var(--navy)}
 @media (prefers-reduced-motion:no-preference){.rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}.rise.d1{animation-delay:.08s}.rise.d2{animation-delay:.16s}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
@@ -98,84 +96,88 @@ footer .small a{color:var(--navy)}
 <div class="wrap">
   <header class="top">
     <span class="mark" aria-hidden="true">속</span><b>SOKMAL 속말</b>
-    <nav><a class="pill" id="go-app" href="https://sokmal-web.vercel.app">로그인</a></nav>
+    <nav><a class="pill" href="#join">사전 신청하기</a></nav>
   </header>
 
   <main>
+    <!-- 1. 공감 -->
     <div class="hero">
-      <p class="eye rise">입시 준비생부터 배우·작가·감독·연출가까지</p>
-      <h1 class="rise d1">당신의 상상에는<br>정답이 없습니다.</h1>
-      <p class="lead rise d2">처음 독백을 준비하는 순간부터 하나의 작품이 완성되기까지. 쓰고, 읽고, 생각하고, 상상하고, 질문하고, 표현하는 모든 창작의 순간을 함께합니다. AI가 당신을 대신해 창작하는 것이 아니라, 당신이 더 깊이 창작할 수 있도록.</p>
+      <p class="eye rise">속말 · 배우의 저장소</p>
+      <h1 class="rise d1">독백,<br>또 그거야?</h1>
+      <p class="lead rise d2">오디션마다 꺼내는 그 독백. 나만 그런 거 아니지?</p>
       <div class="acts">
-        <a class="btn primary" href="#join">대기 명단에 이름 올리기</a>
-        <a class="btn ghost" id="go-app2" href="https://sokmal-web.vercel.app">가입하고 시작하기</a>
+        <a class="btn primary" href="#join">사전 신청하기</a>
       </div>
-      <p class="small">지금은 가입한 뒤 승인된 분이 쓰는 시험 기간이에요.</p>
+      <p class="small">먼저 써 볼 배우 찾는 중 · 사전 신청 기간엔 무료</p>
     </div>
 
+    <!-- 2. 문제 (기존 'AI가 대신 창작하는 곳이 아닌' 카드 2개 살림) -->
     <section aria-labelledby="t-why">
-      <h2 id="t-why">AI가 대신 창작하는 곳이 아닌,<br>사람이 더 잘 창작할 수 있는 곳</h2>
-      <p class="sub">우리가 줄이고 싶은 것은 창작을 준비하며 생기는 불필요한 어려움이지, 창작자가 생각하는 시간이 아닙니다.</p>
-      <div class="grid g3">
-        <div class="card"><p class="k">대신 써 주는 AI</p><p>빠르지만 내 이야기와 생각하는 시간이 함께 빠져요. 말투만 그럴싸한 남의 이야기가 남아요.</p></div>
-        <div class="card"><p class="k">하나의 정답</p><p>정답처럼 받은 해석은 모두를 비슷한 연기로 이끌어요. 같은 작품에도 서로 다른 해석이 있어요.</p></div>
-        <div class="card"><p class="k">높은 문턱</p><p>경험이나 교육 환경에 따라 시작부터 막막해요. 창작을 시작하는 기회는 누구에게나 열려 있어야 해요.</p></div>
+      <h2 id="t-why">AI한테 써 달라고 하면?</h2>
+      <p class="sub">누구나 비슷한 독백이 나와. 연기 방법까지 정해 줄 때도 많고.</p>
+      <div class="grid g2">
+        <div class="card"><p class="k">대신 써 주는 AI</p><p>빠르지만 내 이야기와 생각하는 시간이 함께 빠져. 말투만 그럴싸한 남의 이야기가 남아.</p></div>
+        <div class="card"><p class="k">하나의 정답</p><p>정답처럼 받은 해석은 모두를 비슷한 연기로 이끌어. 같은 작품에도 서로 다른 해석이 있어.</p></div>
       </div>
+      <p class="punch">그건 네 독백이 아니잖아!</p>
     </section>
 
+    <!-- 3. 해결 -->
     <section aria-labelledby="t-how">
-      <h2 id="t-how">창작의 여섯 순간</h2>
-      <p class="sub">정해진 순서가 아니라, 서로 이어지고 다시 시작되는 경험이에요.</p>
+      <h2 id="t-how">속말은 먼저 물어봐.</h2>
+      <p class="sub">네가 겪은 일, 네 생각. 그 답이 독백의 재료가 돼.</p>
+      <div class="ask">
+        <p class="q">요즘 가장 오래 생각한 일은 뭐야?</p>
+        <p class="q">그때 하고 싶었던 말은?</p>
+      </div>
+      <p class="small">질문은 이해를 돕는 예시야. 실제 질문은 네 답에 따라 달라져.</p>
+    </section>
+
+    <!-- 4. 여러 해석 · 사투리 (기존 첫 화면 문구 살림) -->
+    <section aria-labelledby="t-many">
+      <p class="eye">당신의 상상에는 정답이 없습니다.</p>
+      <h2 id="t-many">답 하나 말고, 갈래 여러 개.</h2>
+      <p class="sub">방향을 여러 개 펼쳐 줄게. 고르는 건 너야.</p>
+      <div class="grid opts" aria-label="해석 예시 세 갈래 중 하나를 고른 모습">
+        <div class="card"><span class="n">01</span><p class="k">해석 A</p></div>
+        <div class="card pick"><span class="n">02 · 내 선택</span><p class="k">해석 B</p></div>
+        <div class="card"><span class="n">03</span><p class="k">해석 C</p></div>
+      </div>
+      <p class="small">✦ 사투리 배역이면 대사도 같이 준비해.</p>
+    </section>
+
+    <!-- 5. 할 수 있는 것 (기존 '창작의 여섯 순간' 중 지금 쓸 수 있는 3개 살림) -->
+    <section aria-labelledby="t-can">
+      <h2 id="t-can">속말에서 할 수 있는 것</h2>
       <div class="grid g3 steps">
         <div class="card"><span class="n">만들다</span><p class="k">독백 만들기</p><p>묻고 쓰기, 갈래 보고 고르기, 줄마다 내 말로 고치기, 초안 다듬기, 번안하기.</p></div>
-        <div class="card"><span class="n">이해하다</span><p class="k">해석</p><p>줄거리·인물은 사실대로. 사실과 해석을 나눠 보고, 주제는 여러 갈래로 보여 줘요.</p></div>
-        <div class="card soon"><span class="n">상상하다</span><p class="k">상상 <span class="badge">준비 중</span></p><p>이미지·영상·음악으로 인물의 세계를 상상하게 도와요. 모범답안이 아니라 자극으로.</p></div>
+        <div class="card"><span class="n">이해하다</span><p class="k">해석</p><p>줄거리·인물은 사실대로. 사실과 해석을 나눠 보고, 주제는 여러 갈래로 보여 줘.</p></div>
         <div class="card"><span class="n">질문하다</span><p class="k">연기 대화</p><p>정답보다 좋은 질문. 원리는 분명하게, 선택은 여러 갈래로.</p></div>
-        <div class="card"><span class="n">탐구하다</span><p class="k">내 이미지 · 내 기록</p><p>사진 없이 나를 말해 보고, 고르고 고친 과정을 남겨요.</p></div>
-        <div class="card"><span class="n">표현하다</span><p class="k">당신의 몫</p><p>연기·집필·연출은 당신이 해요. 우리는 연기 방식을 정해 주지 않아요.</p></div>
       </div>
     </section>
 
-    <section aria-labelledby="t-what">
-      <h2 id="t-what">누구를 위한 곳인가요</h2>
-      <p class="sub">입시 모드는 빠르고 분명하게, 전문 모드는 주고받으며 깊게.</p>
-      <div class="grid g2">
-        <div class="card"><p class="k">입시 준비생</p><p>자신의 개성과 가능성을 발견하는 공간.</p></div>
-        <div class="card"><p class="k">배우</p><p>인물의 삶과 작품을 깊이 연구하고, 나만의 해석을 키우는 작업실.</p></div>
-        <div class="card"><p class="k">작가</p><p>인물과 이야기의 새로운 가능성을 실험하는 공간. <span class="badge">이야기 설계 준비 중</span></p></div>
-        <div class="card"><p class="k">감독 · 연출가</p><p>작품의 구조와 해석을 구체화하는 공간.</p></div>
-      </div>
-    </section>
-
+    <!-- 6. 약속 (기존 '우리가 지키는 약속' 살림) -->
     <section aria-labelledby="t-diff">
       <div class="band">
         <h2 id="t-diff">우리가 지키는 약속</h2>
         <ul>
-          <li><b>정답을 정하지 않아요</b> — 해석은 여러 갈래로 보여 주고, 최종 선택은 언제나 창작자가 해요.</li>
-          <li><b>감정을 강요하지 않아요</b> — 호흡·강약·표정 같은 연기 방식을 지시하지 않아요. 아픈 개인 경험을 연기의 조건으로 요구하지 않아요. 상상한 일도 충분한 재료예요.</li>
-          <li><b>없는 것을 지어내지 않아요</b> — 대본에 없는 정보를 사실처럼 말하지 않고, 사실과 추측과 해석을 나눠 보여 줘요.</li>
-          <li><b>작품과 기록은 당신의 것</b> — 작품 원문을 싣지 않고 저작권을 존중해요. 결과는 AI와 함께 만든 것이라고 밝혀요.</li>
+          <li><b>정답을 정하지 않아</b> — 해석은 여러 갈래로 보여 주고, 최종 선택은 언제나 네가 해.</li>
+          <li><b>감정을 강요하지 않아</b> — 호흡·강약·표정 같은 연기 방식을 지시하지 않아. 아픈 개인 경험을 연기의 조건으로 요구하지 않아. 상상한 일도 충분한 재료야.</li>
+          <li><b>없는 것을 지어내지 않아</b> — 대본에 없는 정보를 사실처럼 말하지 않고, 사실과 추측과 해석을 나눠 보여 줘.</li>
+          <li><b>작품과 기록은 네 것</b> — 작품 원문을 싣지 않고 저작권을 존중해. 결과는 AI와 함께 만든 것이라고 밝혀.</li>
         </ul>
       </div>
     </section>
 
-    <section aria-labelledby="t-next">
-      <h2 id="t-next">지금, 다음, 그리고 비전</h2>
-      <p class="sub">창작의 진입장벽은 낮추고, 깊이는 낮추지 않고, 주체는 바꾸지 않습니다.</p>
-      <div class="road">
-        <div class="stage"><span class="n">지금</span><b>가입한 창작자와 시험 중</b><p>해석·독백·연기 대화·내 이미지·내 기록. 결과마다 짧은 의견을 받아 다듬고 있어요.</p></div>
-        <div class="stage next"><span class="n">다음</span><b>이야기 설계, 상상</b><p>작가를 위한 이야기 설계, 인물의 세계를 상상하게 돕는 기능을 준비해요.</p></div>
-        <div class="stage far"><span class="n">비전</span><b>모든 창작자를 위한 하나의 공간</b><p>입시와 오디션 준비에서 출발해, 배우·작가·감독·연출가가 함께 작품을 만드는 창작 플랫폼으로.</p></div>
-      </div>
-    </section>
-
+    <!-- 7. 사전 신청 -->
     <section id="join" aria-labelledby="t-join">
-      <h2 id="t-join">먼저 써 보고 싶다면</h2>
-      <p class="sub">연락처를 남겨 주시면 자리가 나는 대로 알려 드려요.</p>
+      <h2 id="t-join">먼저 써 볼 배우 찾는 중</h2>
+      <p class="sub">사전 신청 기간엔 무료야. 모집이 끝나면 신청한 순서대로 안내할게.</p>
       <form class="join" id="wait-form" novalidate>
-        <label class="f" for="w-contact">연락처 <span class="hint">이메일 또는 휴대폰 번호 하나</span></label>
-        <input type="text" id="w-contact" name="contact" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@example.com 또는 010-0000-0000" required>
-        <span class="f" id="w-role-l" style="display:block;font-weight:700;font-size:15px;margin:16px 0 6px">하는 일</span>
+        <label class="f" for="w-contact">이메일<span class="need">필수</span></label>
+        <input type="email" id="w-contact" name="contact" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@example.com" required>
+
+        <span class="f" id="w-role-l">하는 일<span class="need">필수</span></span>
         <div class="chips" role="group" aria-labelledby="w-role-l" id="w-role">
           <button type="button" class="chip" aria-pressed="false">입시생</button>
           <button type="button" class="chip" aria-pressed="false">배우</button>
@@ -184,11 +186,21 @@ footer .small a{color:var(--navy)}
           <button type="button" class="chip" aria-pressed="false">작가</button>
           <button type="button" class="chip" aria-pressed="false">기타</button>
         </div>
-        <label class="f" for="w-note">한 줄 <span class="hint">(선택) 무엇을 해 보고 싶은지</span></label>
-        <textarea id="w-note" maxlength="200" placeholder="예) 2차 지정희곡 분석이 막막해요"></textarea>
+
+        <label class="f" for="w-note">요즘 독백 고민 한 줄 <span class="hint">(선택)</span></label>
+        <textarea id="w-note" maxlength="200" placeholder="예) 오디션마다 같은 독백만 하게 돼"></textarea>
+
+        <span class="f" id="w-source-l">어디서 알게 됐어? <span class="hint">(선택)</span></span>
+        <div class="chips" role="group" aria-labelledby="w-source-l" id="w-source">
+          <button type="button" class="chip" aria-pressed="false">인스타그램 피드</button>
+          <button type="button" class="chip" aria-pressed="false">릴스·쇼츠</button>
+          <button type="button" class="chip" aria-pressed="false">지인 추천</button>
+          <button type="button" class="chip" aria-pressed="false">기타</button>
+        </div>
+
         <div class="hp" aria-hidden="true"><label for="w-site">비워 두세요</label><input type="text" id="w-site" tabindex="-1" autocomplete="off"></div>
         <label class="agree"><input type="checkbox" id="w-agree"><span>연락처와 하는 일을 <b>시작 안내에만</b> 쓰는 데 동의해요. 이름·나이·주소는 받지 않아요. 정식 출시 뒤 또는 지워 달라고 하면 바로 지워요.</span></label>
-        <button type="submit" class="btn primary" id="w-go">대기 명단에 올리기</button>
+        <button type="submit" class="btn primary" id="w-go">사전 신청하기</button>
         <p class="msg" id="w-msg" role="status" aria-live="polite"></p>
       </form>
     </section>
@@ -196,7 +208,7 @@ footer .small a{color:var(--navy)}
 
   <footer>
     <p class="tag">우리는 당신의 창작을 대신하지 않습니다.<br>우리는 당신의 창작과 함께합니다.</p>
-    <a class="btn ghost" id="go-app3" href="https://sokmal-web.vercel.app">로그인</a>
+    <a class="btn ghost" href="#join">사전 신청하기</a>
     <p class="small">© SOKMAL 속말 · 창작의 주체는 바꾸지 않습니다</p>
   </footer>
 </div>
@@ -204,35 +216,38 @@ footer .small a{color:var(--navy)}
 (function () {
   'use strict';
   var app = (document.querySelector('meta[name="sokmal-app"]') || {}).content || 'https://sokmal-web.vercel.app';
-  ['go-app', 'go-app2', 'go-app3'].forEach(function (id) { var a = document.getElementById(id); if (a) a.href = app; });
-  var role = '';
-  var chips = document.querySelectorAll('#w-role .chip');
-  chips.forEach(function (c) {
-    c.addEventListener('click', function () {
-      role = c.getAttribute('aria-pressed') === 'true' ? '' : c.textContent;
-      chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === c && !!role)); });
+  // 칩 묶음: 하나만 고르기 (다시 누르면 취소)
+  function chipGroup(id) {
+    var state = { value: '' };
+    var chips = document.querySelectorAll('#' + id + ' .chip');
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () {
+        state.value = c.getAttribute('aria-pressed') === 'true' ? '' : c.textContent;
+        chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === c && !!state.value)); });
+      });
     });
-  });
+    state.reset = function () { state.value = ''; chips.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); };
+    return state;
+  }
+  var role = chipGroup('w-role'), source = chipGroup('w-source');
   var form = document.getElementById('wait-form'), msg = document.getElementById('w-msg'), go = document.getElementById('w-go');
   function say(t, ok) { msg.textContent = t; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var contact = document.getElementById('w-contact').value.trim();
-    var digits = contact.replace(/[\s-]/g, '');
-    var okMail = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(contact), okPhone = /^01[016789]\d{7,8}$/.test(digits);
-    if (!okMail && !okPhone) { say('이메일 또는 휴대폰 번호(010으로 시작)를 넣어 주세요.'); document.getElementById('w-contact').focus(); return; }
-    if (!role) { say('하는 일을 하나 골라 주세요.'); return; }
-    if (!document.getElementById('w-agree').checked) { say('안내에만 쓰는 데 동의해 주세요.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(contact)) { say('이메일 주소를 확인해 줘.'); document.getElementById('w-contact').focus(); return; }
+    if (!role.value) { say('하는 일을 하나 골라 줘.'); return; }
+    if (!document.getElementById('w-agree').checked) { say('안내에만 쓰는 데 동의해 줘.'); return; }
     go.disabled = true; say('보내는 중…', true);
     fetch(app + '/api/waitlist', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contact: contact, role: role, note: document.getElementById('w-note').value, consent: true, website: document.getElementById('w-site').value })
+      body: JSON.stringify({ contact: contact, role: role.value, source: source.value, note: document.getElementById('w-note').value, consent: true, website: document.getElementById('w-site').value })
     }).then(function (r) {
-      if (r.ok) { form.reset(); role = ''; chips.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); say('대기 명단에 올렸어요. 자리가 나면 알려 드릴게요.', true); }
-      else if (r.status === 429) say('잠시 뒤에 다시 보내 주세요.');
-      else if (r.status === 400) say('연락처를 다시 확인해 주세요.');
-      else say('지금은 받을 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
-    }).catch(function () { say('연결이 끊겼어요. 인터넷을 확인하고 다시 보내 주세요.'); })
+      if (r.ok) { form.reset(); role.reset(); source.reset(); say('신청 고마워! 모집이 끝나면 순서대로 안내할게.', true); }
+      else if (r.status === 429) say('잠시 뒤에 다시 보내 줘.');
+      else if (r.status === 400) say('이메일 주소를 다시 확인해 줘.');
+      else say('지금은 받을 수 없어. 잠시 뒤에 다시 해 줘.');
+    }).catch(function () { say('연결이 끊겼어. 인터넷을 확인하고 다시 보내 줘.'); })
       .then(function () { go.disabled = false; });
   });
 })();

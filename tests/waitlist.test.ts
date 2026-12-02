@@ -20,6 +20,11 @@ describe('대기 명단 값 검사', () => {
     expect(cleanWaitlist({ ...ok, website: 'http://spam' })).toBeNull();
     expect(cleanWaitlist({ ...ok, role: '해커' })!.role).toBe('기타');
   });
+  it('어디서 알게 됐나요: 정해진 보기만 받고, 없거나 모르는 값은 빈칸', () => {
+    expect(cleanWaitlist({ ...ok, source: '릴스·쇼츠' })!.source).toBe('릴스·쇼츠');
+    expect(cleanWaitlist({ ...ok, source: '광고판' })!.source).toBe('');
+    expect(cleanWaitlist(ok)!.source).toBe('');
+  });
   it('같은 사람 열쇠: 이메일 대소문자, 번호 모양 무시', () => {
     expect(waitKey({ contact: 'A@B.com', kind: 'email' })).toBe(waitKey({ contact: 'a@b.com', kind: 'email' }));
     expect(waitKey({ contact: '010-1234-5678', kind: 'phone' })).toBe('01012345678');
@@ -36,6 +41,9 @@ describe('대기 명단 저장', () => {
     const list = await s.waitlist();
     expect(list).toHaveLength(2);
     expect(list.find((w) => w.kind === 'email')!.note).toBe('다시');
+    expect(await s.addWaitlist(cleanWaitlist({ ...ok, contact: 'new@example.com', source: '인스타그램 피드' })!)).toBe('new');
+    expect((await s.waitlist()).find((w) => w.contact === 'new@example.com')!.source).toBe('인스타그램 피드');
+    await s.removeWaitlist({ contact: 'new@example.com', kind: 'email' });
     await s.removeWaitlist({ contact: 'ACTOR@example.com', kind: 'email' });
     expect((await s.waitlist()).map((w) => w.contact)).toEqual(['010-1111-2222']);
   });

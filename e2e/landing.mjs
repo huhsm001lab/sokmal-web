@@ -30,20 +30,32 @@ try {
   await p.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await p.goto(LANDING);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, '폰 화면에서 가로로 넘치면 안 됨');
-  assert.equal(await p.getAttribute('#go-app', 'href'), APP, '입장 버튼이 앱 주소로 가야 함');
+  // 12-02 사전 신청 캠페인: 링크·버튼은 모두 '사전 신청하기' 하나이고 폼(#join)으로 감. 로그인·가입 링크 없음
+  const links = await p.$$eval('a', (as) => as.map((a) => ({ t: a.textContent.trim(), h: a.getAttribute('href') })));
+  assert.ok(links.length >= 3, '사전 신청 버튼이 있어야 함');
+  for (const l of links) { assert.match(l.t, /^사전 신청하기/, '버튼 글자: ' + l.t); assert.equal(l.h, '#join'); }
+  assert.equal(await p.textContent('#w-go'), '사전 신청하기');
+  assert.equal(await p.locator('text=로그인').count(), 0, '로그인 버튼이 없어야 함');
+  assert.equal(await p.$$eval('form', (f) => f.length), 1, '폼은 사전 신청 하나');
   await p.screenshot({ path: OUT + '08-landing.png', fullPage: true });
 
-  // 빈칸·동의 없이 보내면 막힘
+  // 빈칸·휴대폰 번호·동의 없이 보내면 막힘 (이메일만 받음)
   await p.click('#w-go');
-  await p.waitForFunction(() => /이메일 또는 휴대폰/.test(document.querySelector('#w-msg').textContent));
+  await p.waitForFunction(() => /이메일/.test(document.querySelector('#w-msg').textContent));
   await p.fill('#w-contact', '010-2345-6789');
+  await p.click('#w-go');
+  await p.waitForFunction(() => /이메일/.test(document.querySelector('#w-msg').textContent));
+  await p.fill('#w-contact', 'tester@example.com');
+  await p.click('#w-go');
+  await p.waitForFunction(() => /하는 일/.test(document.querySelector('#w-msg').textContent));
   await p.click('#w-role .chip:has-text("입시생")');
+  await p.click('#w-source .chip:has-text("릴스·쇼츠")');
   await p.click('#w-go');
   await p.waitForFunction(() => /동의/.test(document.querySelector('#w-msg').textContent));
   await p.check('#w-agree');
-  await p.fill('#w-note', '2차 지정희곡 분석이 막막해요');
+  await p.fill('#w-note', '오디션마다 같은 독백만 하게 돼요');
   await p.click('#w-go');
-  await p.waitForFunction(() => /대기 명단에 올렸어요/.test(document.querySelector('#w-msg').textContent), null, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' / 메시지: ' + (await p.textContent('#w-msg'))); });
+  await p.waitForFunction(() => /신청 고마워/.test(document.querySelector('#w-msg').textContent), null, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' / 메시지: ' + (await p.textContent('#w-msg'))); });
 
   // 관리자에서 보임 → 지우기
   const a = await b.newPage({ viewport: { width: 1280, height: 900 } });
@@ -55,11 +67,11 @@ try {
   await a.locator('#adm-nav').waitFor({ timeout: 8000 });
   await a.click('#adm-nav [data-k="people"]');
   await a.locator('h3', { hasText: '대기 명단 1명' }).waitFor({ timeout: 8000 });
-  assert.match(await a.locator('#adm-body').textContent(), /010-2345-6789[\s\S]*입시생[\s\S]*지정희곡/);
-  await a.locator('tr', { hasText: '010-2345-6789' }).locator('button', { hasText: '지우기' }).click();
+  assert.match(await a.locator('#adm-body').textContent(), /tester@example\.com[\s\S]*입시생[\s\S]*릴스·쇼츠[\s\S]*같은 독백/);
+  await a.locator('tr', { hasText: 'tester@example.com' }).locator('button', { hasText: '지우기' }).click();
   await a.locator('h3', { hasText: '대기 명단 0명' }).waitFor({ timeout: 5000 });
   assert.deepEqual(errors, []);
-  console.log('소개 페이지 확인 통과 (폰 너비·입장 링크·빈칸 막기·동의·대기 명단 저장·관리자 보기·지우기)');
+  console.log('소개 페이지 확인 통과 (폰 너비·버튼 통일·이메일만·빈칸 막기·동의·대기 명단 저장·관리자 보기·지우기)');
 } catch (e) {
   console.log('실패:', e.message);
   code = 1;

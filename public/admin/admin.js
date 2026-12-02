@@ -223,7 +223,7 @@
     const wCard = h('div', { class: 'card' }, h('h3', {}, '대기 명단 ' + wl.length + '명'),
       h('p', { class: 'adm-leg' }, '소개 페이지에서 초대 코드가 없는 사람이 남긴 연락처예요. 초대 코드 안내에만 쓰고, 지워 달라고 하면 지워 주세요.'),
       wl.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table' },
-        h('thead', {}, h('tr', {}, ['남긴 때', '연락처', '하는 일', '한 줄', ''].map((x) => h('th', {}, x)))),
+        h('thead', {}, h('tr', {}, ['남긴 때', '연락처', '하는 일', '어디서', '한 줄', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, wl.map((w) => {
           const del = h('button', { type: 'button', class: 'btn small' }, '지우기');
           del.addEventListener('click', async () => {
@@ -232,7 +232,7 @@
             const r = await api('POST', { waitDelete: { contact: w.contact, kind: w.kind } }).catch(() => ({ status: 0 }));
             if (r.status === 200) { d.waitlist = (d.waitlist || []).filter((x) => x !== w); toast('지웠어요'); render(d); } else { del.disabled = false; toast('지우지 못했어요'); }
           });
-          return h('tr', {}, h('td', {}, timeOf(w.at)), h('td', {}, w.contact), h('td', {}, w.role), h('td', { style: 'white-space:normal;min-width:180px' }, w.note || '-'), h('td', {}, del));
+          return h('tr', {}, h('td', {}, timeOf(w.at)), h('td', {}, w.contact), h('td', {}, w.role), h('td', {}, w.source || '-'), h('td', { style: 'white-space:normal;min-width:180px' }, w.note || '-'), h('td', {}, del));
         })))) : h('div', { class: 'adm-leg' }, '아직 없어요.'));
 
     /* CSV */
@@ -251,8 +251,8 @@
     });
     const csvWait = h('button', { type: 'button', class: 'btn' }, '대기 명단 CSV');
     csvWait.addEventListener('click', () => {
-      const rows = [['남긴 때', '연락처', '종류', '하는 일', '한 줄']];
-      (d.waitlist || []).forEach((w) => rows.push([w.at, w.contact, w.kind === 'email' ? '이메일' : '휴대폰', w.role, w.note]));
+      const rows = [['남긴 때', '연락처', '종류', '하는 일', '어디서', '한 줄']];
+      (d.waitlist || []).forEach((w) => rows.push([w.at, w.contact, w.kind === 'email' ? '이메일' : '휴대폰', w.role, w.source || '', w.note]));
       download('sokmal-waitlist-' + today + '.csv', rows);
     });
     const csvCalls = h('button', { type: 'button', class: 'btn' }, 'AI 호출 CSV');

@@ -101,11 +101,35 @@ try {
   await o.click('#gp-go');
   await o.locator('.wrap').waitFor({ state: 'visible', timeout: 10000 });
 
+  // 12-02 관리자 이메일 로그인: 관리자 이메일은 코드 없이 /admin 에 들어감, 다른 이메일은 막힘
+  const na = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  na.on('pageerror', (e) => errors.push('admin-email(not admin): ' + e));
+  await na.goto(BASE + '/admin');
+  await na.fill('#adm-email-in', 'someone@test.kr');
+  await na.click('#adm-email-go');
+  await na.fill('#adm-otp-in', '12345678');
+  await na.click('#adm-otp-go');
+  await na.locator('#adm-emsg', { hasText: '관리자로 등록되어 있지 않아요' }).waitFor({ timeout: 8000 });
+  assert.equal((await fetch(BASE + '/api/admin', { headers: { authorization: tok('someone@test.kr') } })).status, 403);
+  const ae = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  ae.on('pageerror', (e) => errors.push('admin-email: ' + e));
+  await ae.goto(BASE + '/admin');
+  await ae.fill('#adm-email-in', 'owner@test.kr');
+  await ae.click('#adm-email-go');
+  await ae.fill('#adm-otp-in', '12345678');
+  await ae.click('#adm-otp-go');
+  await ae.locator('#adm-nav').waitFor({ timeout: 8000 });
+  assert.equal((await fetch(BASE + '/api/admin', { headers: { authorization: tok('owner@test.kr') } })).status, 200);
+  await ae.reload();
+  await ae.locator('#adm-nav').waitFor({ timeout: 8000 }); // 새로고침해도 관리자 유지
+  await ae.click('#adm-logout');
+  await ae.locator('#adm-email-in').waitFor({ state: 'visible', timeout: 5000 });
+
   // 로그아웃
   await p.locator('#hub-acct button', { hasText: '로그아웃' }).click();
   await p.locator('#gate-email').waitFor({ state: 'visible', timeout: 10000 });
   assert.deepEqual(errors, []);
-  console.log('로그인 확인 통과 (앱 가림·로그인 없이 막힘·틀린 코드·프로필 검사·승인 대기 막힘·관리자 승인·새로고침 유지·AI 사용·관리자 이메일 바로·로그아웃)');
+  console.log('로그인 확인 통과 (앱 가림·로그인 없이 막힘·틀린 코드·프로필 검사·승인 대기 막힘·관리자 승인·새로고침 유지·AI 사용·관리자 이메일 바로·관리자 이메일로 /admin·관리자 아닌 이메일 막힘·로그아웃)');
 } catch (e) {
   console.log('실패:', e.message);
   code = 1;

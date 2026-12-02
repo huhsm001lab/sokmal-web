@@ -49,10 +49,26 @@
   ];
   const STATUS = { ok: '완료', meta: '확인 질문', refused: '거절', error: '오류', cancelled: '중단' };
 
+  /* 12-02 관리자 이메일 로그인: 앱과 같은 로그인(window.SokmalAuth, app/AuthBridge.tsx)을 쓴다 */
+  async function waitAuth() {
+    const cfg = window.SOKMAL_CFG || {};
+    if (!cfg.auth) return null;
+    for (let i = 0; i < 40 && !window.SokmalAuth; i++) await new Promise((r) => setTimeout(r, 50));
+    const A = window.SokmalAuth || null;
+    if (A) { try { await A.ready; } catch (e) {} }
+    return A;
+  }
+  async function authHeaders() {
+    const A = await waitAuth();
+    if (!A || !A.state().signedIn) return {};
+    try { return await A.headers(); } catch (e) { return {}; }
+  }
+
   async function api(method, body) {
+    const code = getCode();
     const res = await fetch('/api/admin', {
       method,
-      headers: Object.assign({ 'x-sokmal-admin': getCode() }, body ? { 'content-type': 'application/json' } : {}),
+      headers: Object.assign({}, code ? { 'x-sokmal-admin': code } : {}, await authHeaders(), body ? { 'content-type': 'application/json' } : {}),
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
     });
@@ -61,24 +77,27 @@
     return { status: res.status, j };
   }
 
-  const login = $('#adm-login'), body = $('#adm-body'), msg = $('#adm-msg');
+  const login = $('#adm-login'), gate = $('#adm-gate') || login, body = $('#adm-body'), msg = $('#adm-msg');
+  const eform = $('#adm-elogin'), emsg = $('#adm-emsg');
   const refreshBtn = $('#adm-refresh'), logoutBtn = $('#adm-logout');
   function showLogin(text) {
-    login.hidden = false; body.replaceChildren(); refreshBtn.hidden = true; logoutBtn.hidden = true;
+    gate.hidden = false; body.replaceChildren(); refreshBtn.hidden = true; logoutBtn.hidden = true;
     msg.textContent = text || '';
-    $('#adm-code').focus();
+    if (emsg) emsg.textContent = '';
+    if (eform && !eform.hidden) $('#adm-email-in').focus(); else $('#adm-code').focus();
   }
 
   async function load() {
     body.replaceChildren(h('p', { class: 'adm-leg' }, '불러오는 중…'));
     let r;
     try { r = await api('GET'); } catch (e) { body.replaceChildren(h('div', { class: 'note warn' }, '연결이 끊겼어요. 인터넷을 확인하고 새로고침을 눌러 주세요.')); return; }
-    if (r.status === 200) { login.hidden = true; refreshBtn.hidden = false; logoutBtn.hidden = false; render(r.j); return; }
+    if (r.status === 200) { gate.hidden = true; refreshBtn.hidden = false; logoutBtn.hidden = false; render(r.j); return; }
     const e = r.j.error;
-    if (e === 'wrong') { setCode(''); showLogin('맞지 않는 관리자 코드예요.'); }
+    if (e === 'not_admin') { showLogin(''); if (emsg) emsg.textContent = '이 이메일은 관리자로 등록되어 있지 않아요. 관리자 이메일로 다시 들어와 주세요.'; }
+    else if (e === 'wrong') { setCode(''); showLogin('맞지 않는 관리자 코드예요.'); }
     else if (e === 'too_many') showLogin('여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 넣어 주세요.');
     else if (e === 'admin_not_configured') showLogin('관리자 코드가 아직 설정되지 않았어요. Vercel 환경변수 SOKMAL_ADMIN_CODE 를 넣고 다시 배포해 주세요.');
-    else if (e === 'not_configured') { login.hidden = true; body.replaceChildren(h('div', { class: 'note warn' }, '저장소가 연결되지 않았어요. Vercel에서 Upstash Redis를 연결하거나 초대 코드를 설정해 주세요.')); }
+    else if (e === 'not_configured') { gate.hidden = true; body.replaceChildren(h('div', { class: 'note warn' }, '저장소가 연결되지 않았어요. Vercel에서 Upstash Redis를 연결하거나 초대 코드를 설정해 주세요.')); }
     else body.replaceChildren(h('div', { class: 'note warn' }, '데이터를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'));
   }
 
@@ -90,7 +109,42 @@
     load();
   });
   refreshBtn.addEventListener('click', load);
-  logoutBtn.addEventListener('click', () => { setCode(''); showLogin('나갔어요.'); });
+  logoutBtn.addEventListener('click', async () => {
+    setCode('');
+    const A = await waitAuth();
+    if (A && A.state().signedIn) { try { await A.signOut(); } catch (e) {} }
+    showLogin('나갔어요.');
+  });
+
+  /* 이메일 → 숫자 코드 → 들어가기 */
+  if (eform) {
+    let pendingEmail = '';
+    const step = (n) => { $('#adm-e-step1').hidden = n !== 1; $('#adm-e-step2').hidden = n !== 2; };
+    eform.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = $('#adm-email-in').value.trim();
+      if (!v) { emsg.textContent = '이메일을 넣어 주세요.'; return; }
+      const A = await waitAuth();
+      if (!A) { emsg.textContent = '로그인을 불러오지 못했어요. 새로고침해 주세요.'; return; }
+      const go = $('#adm-email-go'); go.disabled = true; emsg.textContent = '보내는 중…';
+      const r = await A.sendCode(v).catch(() => ({ ok: false, msg: '연결이 끊겼어요. 다시 시도해 주세요.' }));
+      go.disabled = false; emsg.textContent = r.msg;
+      if (r.ok) { pendingEmail = v; step(2); $('#adm-otp-in').focus(); }
+    });
+    $('#adm-otp-go').addEventListener('click', async () => {
+      const A = await waitAuth();
+      const c = $('#adm-otp-in').value.trim();
+      if (!A || !c) { emsg.textContent = '메일로 받은 숫자 코드를 넣어 주세요.'; return; }
+      const go = $('#adm-otp-go'); go.disabled = true; emsg.textContent = '확인하는 중…';
+      const r = await A.verifyCode(pendingEmail, c).catch(() => ({ ok: false, msg: '연결이 끊겼어요. 다시 시도해 주세요.' }));
+      go.disabled = false;
+      if (!r.ok) { emsg.textContent = r.msg; return; }
+      $('#adm-otp-in').value = ''; emsg.textContent = ''; step(1);
+      load();
+    });
+    $('#adm-otp-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#adm-otp-go').click(); } });
+    $('#adm-otp-back').addEventListener('click', () => { step(1); emsg.textContent = ''; $('#adm-email-in').focus(); });
+  }
 
   let MEM = {};
   function label(t) { const m = MEM[t.uid]; return t.name || (m ? m.profile.name : '') || (t.code ? '코드 ' + t.code : '테스터 ' + t.uid.slice(-4)); }
@@ -472,5 +526,8 @@
   }
   let SEC = (location.hash || '').slice(1) || 'home';
 
-  if (getCode()) load(); else showLogin('');
+  (async () => {
+    const A = await waitAuth();
+    if (getCode() || (A && A.state().signedIn)) load(); else showLogin('');
+  })();
 })();

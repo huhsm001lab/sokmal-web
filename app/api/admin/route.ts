@@ -1,5 +1,5 @@
 // 관리자 데이터 (관리자 코드 필요): 테스터별 사용, AI 호출·비용, 의견·후기 / 이름 메모·랜딩 후기 표시
-import { adminCheck } from '@/lib/admin';
+import { adminAuth } from '@/lib/admin';
 import { pricesKnown } from '@/lib/ai';
 import { aiNotReady, config, hideKeys } from '@/lib/config';
 import { kstMonthStartIso } from '@/lib/limits';
@@ -13,18 +13,19 @@ import { cleanModules, clearModuleCache, localModules, moduleMeta, MODULE_IDS } 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function gate(req: Request) {
-  const c = adminCheck(req);
+async function gate(req: Request) {
+  const c = await adminAuth(req);
   if (c === 'off') return json({ error: 'admin_not_configured' }, 503);
   if (c === 'blocked') return json({ error: 'too_many' }, 429);
   if (c === 'wrong') return json({ error: 'wrong' }, 403);
+  if (c === 'not_admin') return json({ error: 'not_admin' }, 403);
   const store = getStore();
   if (!store) return json({ error: 'not_configured' }, 503);
   return store;
 }
 
 export async function GET(req: Request) {
-  const s = gate(req);
+  const s = await gate(req);
   if (s instanceof Response) {
     if (s.status === 403) await new Promise((r) => setTimeout(r, 800));
     return s;
@@ -63,7 +64,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const s = gate(req);
+  const s = await gate(req);
   if (s instanceof Response) return s;
   let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown } };
   try {

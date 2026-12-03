@@ -1,0 +1,425 @@
+<title>SOKMAL 체험판</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a tool actors use on their phone after a QR scan
+   IDEA a script page marked up with a red pencil: questions in the margin, the draft as typed script
+   PICTURE the live draft / converted lines themselves, set large in serif
+   COLOUR white paper or near-black stage, ink, SOKMAL red, highlighter yellow for sourced rules
+   TYPE Noto Serif KR for script text + Noto Sans KR for UI
+   LAYOUT one column on phone; on laptop the conditions left and the script page right */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0F0F0E);--paper:light-dark(#FAFAF8,#191917);--ink:light-dark(#141413,#EDEBE6);--body:light-dark(#3A3936,#D8D5CF);--muted:light-dark(#6B6963,#9A978F);--line:light-dark(#E2E0DB,#34332F);--red:light-dark(#D42A20,#F0564B);--redbg:light-dark(#FDECEA,#3A1A17);--hl:light-dark(#F6DFA8,#5A4A1C);--hlink:light-dark(#2B2108,#F6E7BE)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+header h1{margin:0;font:700 clamp(28px,6vw,40px)/1.05 'Noto Serif KR',serif;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);font-size:15px}
+.who{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--red);background:var(--paper);font-size:14px;color:var(--body)}
+.who.off{background:var(--redbg);color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;max-width:220px;padding:12px 10px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.pane{display:grid;gap:22px;margin-top:20px}
+@media(min-width:860px){.pane{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.page{position:sticky;top:16px}}
+.step{margin:0 0 18px}
+.step h2{margin:0 0 10px;font-size:17px}
+.step h2 span{color:var(--red);margin-right:6px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.row .l{width:3.2em;color:var(--muted);font-size:14px}
+.chip{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);font:500 15px 'Noto Sans KR',sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input[type=text],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
+.row input[type=text]{flex:1;min-width:10em}
+.q{margin:0 0 6px;padding:10px 14px;border-radius:10px;background:var(--paper);font-size:15px}
+.q b{color:var(--red);margin-right:6px}
+textarea{min-height:76px;resize:vertical;margin-bottom:12px}
+.go{min-height:48px;padding:10px 20px;border:0;border-radius:8px;background:var(--red);color:#fff;font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
+.go:disabled{opacity:.45;cursor:default}
+.go.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.page{padding:20px 22px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.page h3{display:flex;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:14px;color:var(--muted);font-weight:500}
+.mono{margin:0;min-height:8em;font:500 18px/1.85 'Noto Serif KR',serif;white-space:pre-wrap;color:var(--ink)}
+.mono.wait{color:var(--muted);font:15px/1.6 'Noto Sans KR',sans-serif}
+.foot{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.err{margin:10px 0 0;color:var(--red);font-size:14px}
+.sample{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.ln{margin:0 0 12px;font:500 19px/1.7 'Noto Serif KR',serif}
+.ln small{display:block;font:14px/1.5 'Noto Sans KR',sans-serif;color:var(--muted)}
+mark{background:var(--hl);color:var(--hlink);padding:0 2px;border-radius:2px}
+u{text-decoration:underline dotted var(--red) 2px;text-underline-offset:5px}
+.key{font-size:13px;color:var(--muted);margin:4px 0 14px}
+.rule{margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:14px;color:var(--body)}
+.rule b{color:var(--red);margin-right:6px}
+.rule a{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.small{font-size:13px;color:var(--muted)}
+.badge{padding:2px 10px;border-radius:12px;background:var(--line);color:var(--ink);font-size:13px;font-weight:700}
+.badge.new{background:var(--red);color:#fff}
+.tabs button{font-size:15px;padding:12px 6px}
+.card{margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.card .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+.card h4{margin:0;font:700 18px/1.4 'Noto Serif KR',serif;flex:1;min-width:10em}
+.cls{padding:2px 9px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
+.cls.FACT{background:var(--ink);color:var(--bg)}
+.cls.INFERENCE{background:var(--hl);color:var(--hlink)}
+.cls.IMAGINATIVE{box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red)}
+.card .ev{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.card .sc{margin:0 0 8px;font:500 16px/1.75 'Noto Serif KR',serif}
+.card .qq{margin:0 0 10px;font-size:15px}
+.card .qq b{color:var(--red);margin-right:6px}
+.sw{display:flex;gap:4px;margin-right:auto}
+.sw i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.see{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.see .go{min-height:40px;padding:6px 14px;font-size:14px}
+.stage{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;padding:max(8vh,60px) max(8vw,20px);color:#F3F1EC;background:#111;background-size:220% 220%;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{background-position:0% 30%}to{background-position:100% 70%}}
+.stage .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;min-height:40px;padding:6px 14px;border:0;border-radius:20px;background:rgba(0,0,0,.35);color:#fff;font:500 14px 'Noto Sans KR',sans-serif;cursor:pointer}
+.st-tag{margin:0 0 22px;font-size:14px;opacity:.8}
+.st-lines p{margin:0 0 14px;font:500 clamp(20px,3.4vw,30px)/1.6 'Noto Serif KR',serif;opacity:0;transform:translateY(8px);transition:opacity 1.4s ease,transform 1.4s ease;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.st-lines p.on{opacity:1;transform:none}
+.st-q{margin:26px 0 0;font-size:17px;opacity:0;transition:opacity 1.4s ease}
+.st-q.on{opacity:.95}
+@media(prefers-reduced-motion:reduce){.stage{animation:none}.st-lines p,.st-q{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>SOKMAL 체험판</h1>
+    <p>배우의 이야기로 쓰고, 근거 있는 사투리로 연습해요.</p>
+  </header>
+  <p class="who" id="who">AI 답은 이 페이지를 연 사람의 Claude 사용량으로 만들어져요. 처음 한 번 허용할지 물어봐요.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t1" aria-selected="true" aria-controls="p1">① 묻고 쓰기</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">② 사투리 변환</button>
+    <button role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 상상 탐구</button>
+  </div>
+
+  <section class="pane" id="p1" role="tabpanel">
+    <div>
+      <div class="step">
+        <h2><span>1</span>어떤 독백이 필요해요?</h2>
+        <div class="row" data-g="emo"><span class="l">감정</span><button class="chip" aria-pressed="true">분노</button><button class="chip" aria-pressed="false">허탈</button><button class="chip" aria-pressed="false">그리움</button><button class="chip" aria-pressed="false">미안함</button></div>
+        <div class="row"><span class="l">상대</span><input type="text" id="partner" value="썸 타는 사람" maxlength="40"></div>
+        <div class="row"><span class="l">상황</span><input type="text" id="situ" value="썸이 끝나 가는 때" maxlength="60"></div>
+        <div class="row" data-g="len"><span class="l">길이</span><button class="chip" aria-pressed="true">1분</button><button class="chip" aria-pressed="false">2분</button></div>
+        <button class="go" id="askBtn">질문 받기</button>
+        <p class="err" id="askErr" hidden></p>
+      </div>
+      <div class="step" id="qa" hidden>
+        <h2><span>2</span>내 경험으로 답해 주세요</h2>
+        <p class="q"><b>Q</b><span id="q1"></span></p>
+        <textarea id="a1" placeholder="떠오르는 대로 짧게 적어도 돼요"></textarea>
+        <p class="q"><b>Q</b><span id="q2"></span></p>
+        <textarea id="a2" placeholder="그때 들은 말 한마디가 있으면 그대로 적어 주세요"></textarea>
+        <button class="go" id="writeBtn">독백 쓰기</button>
+      </div>
+    </div>
+    <article class="page" aria-live="polite">
+      <h3><span>초안</span><span id="monoState"></span></h3>
+      <p class="sample" id="monoSample">예시 초안 · 질문에 답하면 내 이야기로 바뀌어요</p>
+      <p class="mono" id="mono">왜 이렇게 늦었냐고? …나 퇴근하고 바로 온 거야. 비 와서 버스 두 대 그냥 보냈고. 근데 첫마디가 그거야? 아니, 됐어. 고맙단 말 들으려고 온 거 아니니까. 근데 요즘 좀 그렇잖아. 연락도 내가 먼저 하고, 약속도 내가 맞추고. 처음엔 그게 좋았어. 근데 너는 이제 그게 그냥 원래 그런 건 줄 알잖아. 너 요즘 나한테 뭐 하나 물어본 적 있어? 없잖아. …그래, 나 화났어.</p>
+      <p class="foot">어떻게 말할지는 배우의 몫이에요. 초안에는 연기 지시를 넣지 않아요.</p>
+      <p class="err" id="writeErr" hidden></p>
+      <div class="btns" style="margin-top:12px">
+        <button class="go ghost" id="toDialect">이 독백 사투리로 바꾸기 →</button>
+        <button class="go ghost" id="stopBtn" hidden>멈추기</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="pane" id="p2" role="tabpanel" hidden>
+    <div>
+      <div class="step">
+        <h2><span>1</span>바꿀 대사</h2>
+        <p class="small" style="margin:0 0 8px">지역: 경상도 – 부산·경남 · 반말 · 한 줄에 한 문장</p>
+        <textarea id="src" style="min-height:150px">연락도 내가 먼저 하고, 약속도 내가 맞추고.
+근데 너는 이제 그게 그냥 원래 그런 건 줄 알잖아.
+오늘 어땠는지, 밥은 먹었는지. 없잖아.
+…그래, 나 화났어.</textarea>
+        <button class="go" id="convBtn">사투리로 바꾸기</button>
+        <p class="err" id="convErr" hidden></p>
+      </div>
+      <p class="small">규칙 자료: 배우의 저장소 부산·경남 사투리 규칙(출처 <span id="srcCount"></span>곳). 자료 스스로 근거가 약하다고 밝힌 부분이 있어요. 실제 화자에게 한 번 더 확인해 주세요.</p>
+    </div>
+    <article class="page" aria-live="polite">
+      <h3><span>사투리</span><span id="convState"></span></h3>
+      <div id="out"></div>
+      <p class="key"><mark>노란색</mark> 출처 있는 규칙 · <u>밑줄</u> 출처를 못 찾음, 검토 필요</p>
+    </article>
+  </section>
+
+  <section class="pane" id="p3" role="tabpanel" hidden>
+    <div>
+      <div class="step">
+        <h2><span>1</span>대본</h2>
+        <p class="small" style="margin:0 0 8px">독백이나 장면을 붙여 넣어요. ① 묻고 쓰기에서 쓴 독백이 있으면 그대로 들어와요.</p>
+        <textarea id="isrc" style="min-height:170px"></textarea>
+        <button class="go" id="imgBtn">상상 탐구 시작</button>
+        <p class="err" id="imgErr" hidden></p>
+      </div>
+      <p class="small">AI가 배우 대신 상상하지 않아요. 질문과 장면을 건네고, 무엇이 대본에 있고 무엇이 상상인지 표시해요. 맞지 않는 장면은 버려도 돼요.</p>
+    </div>
+    <article class="page" aria-live="polite">
+      <h3><span>장면 카드</span><span id="imgState" class="badge">예시 화면</span></h3>
+      <div id="cards"></div>
+    </article>
+  </section>
+</div>
+
+<div class="stage" id="stage" hidden role="dialog" aria-modal="true" aria-label="장면 보기">
+  <button class="x" id="stageX" aria-label="닫기">닫기 ✕</button>
+  <p class="st-tag" id="stTag"></p>
+  <div class="st-lines" id="stLines"></div>
+  <p class="st-q" id="stQ"></p>
+</div>
+
+<script>
+{
+const R = {"rules":[{"id":"E1","t":"-(느)냐? → -나?","w":"반말로 예/아니오를 묻는 판단 의문. 동사·형용사 뒤. 경남에서는 '-느나'(밥 묵느나?)로도 나타남. 명사 뒤에는 '-가?' 예) 집에 가느냐? → 집에 가나?","s":[1,2,4,10,15]},{"id":"E2","t":"-(느)냐?(의문사 의문) → -노?","w":"반말로 어디·무엇·왜 같은 의문사가 있는 질문. 동사·형용사 뒤. 경남 자료의 '-느노'(머 묵느노?)도 같은 계열. 학자에 따라 쓰임 설명이 다를 수 있다고 국립국어원이 밝힘 예) 어디 가느냐? → 어데 가노?","s":[2,6,1,10,17]},{"id":"E3","t":"-이냐?(명사 뒤 판단 의문) → -가?","w":"반말로 명사에 대해 예/아니오를 묻는 질문 예) 이게 너희 집이냐? → 이기 너거 집이가?","s":[2,4,15]},{"id":"E4","t":"-이냐?(명사 뒤 의문사 의문) → -고?","w":"반말로 명사에 대해 의문사를 쓰는 질문. '-가'와 짝(판단=가, 설명=고) 예) 이게 뭐냐? → 이기 뭐꼬?","s":[6,15,12]},{"id":"E5","t":"-(으)세요 / -(으)십시오(공손한 명령) → -이소","w":"손님·어른·처음 보는 사람에게 공손하게 시키거나 권할 때(하이소체). 반말 명령에는 쓰지 않음 예) 어서 오세요. → 어서 오이소.","s":[1,6]},{"id":"E6","t":"-어요(해요체 평서) → -어예","w":"친근하면서도 높이는 평서문. '-요' 대신 '-예'(사용자 보고서에서 부산·경남 특징으로 제시). 경남에서는 '-예'가 공손, '-요'는 서울말 흉내 같은 불손으로 들린다는 전통적 시각이 있음 예) 여기 있어요. → 여기 있어예.","s":[2,1,10,14,15]},{"id":"E7","t":"-잖아 / -지 않니?(확인하며 되짚기) → -아이가","w":"사용자 보고서가 부산·경남 대표 형태로 제시. 다만 문법을 설명한 학술 문헌은 이번 조사에서 찾지 못함(위키 문서에 '거 아이가?' 예문 1개뿐). 반말 대사에서 한 대사에 하나만, '검토 필요' 표시 후 사용 예) 그거 네가 했잖아. → 그거 니가 했다 아이가. (구성 예시, 원문 예문 없음)","s":[14,15]},{"id":"E8","t":"-다니까(확신·강조) → -다카이","w":"'-다 하이'에서 형성된 경상방언 어미. 앞서 한 말을 다시 짚으며 확신을 드러내는 평서문에 쓰이고 의문문에는 잘 쓰이지 않음(이유미 2024). 경상도 전역 형태이며 부산 한정 근거는 아님 예) 안 간다니까. → 안 간다카이. (구성 예시, 원문 예문 없음)","s":[13,14]},{"id":"E9","t":"-습니까?(존대 의문) → -능교?","w":"존대 의문. 학술 근거는 경북 남동부(대구·영천·군위·청도·포항 등)에서 확인됨. 사용자 보고서는 '부산만의 말로 취급하지 말 것(대구·경북에서도 씀)'이라고 하므로 부산·경남에서도 쓰일 수 있으나 우선순위는 낮게 예) 어디 갑니까? → 어데 가능교?","s":[4,14,11]},{"id":"E10","t":"-어 버려라(버리다 보조동사, 명령) → -삐라","w":"1998년 자료에서 경남은 '-삐라/-삐리라', 경북은 '-뿌라'. 경북에 가까운 경남 동부(거창·창녕·밀양·김해·양산)는 '-뿌라'. 부산 쓰임은 직접 확인되지 않음. 반말 명령에 한정 예) 먹어 버려라. → 먹어삐라. (형태 예시, 원문 예문 없음)","s":[3]},{"id":"E11","t":"-ㅂ시다(청유) → -입시더","w":"같이 하자고 권하는 말. 1991년 자료에 젊은 층 사용으로 적혀 있음(지역 명시 없음) 예) 같이 가입시다. → 같이 가입시더.","s":[4,1]},{"id":"E12","t":"-어라(해라체 명령, '오다'의 명령형) → -이라(오이라)","w":"경남 방언 '오다' 명령형. 경북은 '온나'(1998 확인). 반말 명령에 한정 예) 이리 와라. → 이리 오이라.","s":[3]},{"id":"E13","t":"-습니다(하소체 계열 평서) → -심더 / -음니더","w":"1998년 자료에서 경남과 경북 남동 내륙에 나오는 하소체 평서. 부산 화자 쓰임은 확인되지 않음. 노년층 대화 등 한정적으로 사용 권장 예) 가십니다. → 가심더. (원문 예문 없음: 어미 형태만 확인, 현지 확인 필요)","s":[3]},{"id":"E14","t":"-지 않았니?(부정 의문) → 안했나?","w":"경남 동부(남해·의령·울산·거제·김해·양산) 분포(1998). 부산 시내 쓰임은 자료에 없음 예) 안 했니? → 안했나?","s":[3]},{"id":"E15","t":"-그러지 않았니?(부정 의문) → 안그랬나?","w":"1998년 자료에서 경북 북부를 제외한 지역 중심(경남 거창·창녕·밀양·함양·함안·사천 등)에 분포. 부산 쓰임은 확인되지 않음 예) 안 그랬니? → 안그랬나?","s":[3]},{"id":"V1","t":"뭐라고 하느냐? → 뭐라하노?","w":"dh 위키가 부산형으로 소개(대구는 '뭐라카노'). 다만 '카다'는 경상도 전체에서 쓴다는 것이 사용자 보고서 입장이므로 부산 대사에서 '뭐라카노'도 틀린 것은 아님","s":[1,14]},{"id":"V2","t":"너 왜 그러는데? → 니 와그라는데?","w":"부산형으로 소개됨(대구는 '니 와카는데'). 경남 자료에서 '와 그라는데?'는 의미 중립적인 '왜' 질문","s":[1,10]},{"id":"V3","t":"너 왜 그러는데? (불만) → 만다꼬 그라는데?","w":"'와'와 달리 말하는 사람의 불만이 담김: '당신이 그럴 이유가 없는데 왜 그러는지'. 화난 장면에 적합(경남 자료)","s":[10]},{"id":"V4","t":"어떻게 하지? → 우짜지?","w":"부산형으로 소개됨(대구는 '우야지')","s":[1]},{"id":"V5","t":"되다 → 대다","w":"부산형으로 소개됨(대구는 '디다'). 경북 자료에서 '댔나?(=됐나?)'가 확인되어 '되다'의 뜻으로 볼 수 있음","s":[1,11]},{"id":"V6","t":"진짜냐? / 진짜다 → 에나가? / 에나다","w":"경남 자료에 '에나 가?(=진짜냐?)', '에나 다(=진짜다)'로 나옴. 혈기 왕성한 10대 사이에서는 싸움의 신호라는 설명이 붙음. 원문이 경남 전반으로 적어 부산 한정은 아님","s":[10]},{"id":"V7","t":"이게 뭡니까? → 이기 뭐꼬?","w":"경상도 전반 예문","s":[6,15]},{"id":"V8","t":"왜 이러냐? / 무슨 일 있냐? → 와이카노?","w":"2026 기사에서 경상도 남성의 말로 소개. 부산 한정 아님","s":[7]},{"id":"V9","t":"사내아이 → 머시마","w":"동남(경남·경북) 방언 전반. 위키 문서는 '머심아'로도 적음","s":[2,15]},{"id":"V10","t":"계집아이 → 가시나","w":"동남 방언 전반","s":[2,15]},{"id":"V11","t":"아버지 → 아부지","w":"동남 방언 전반(부산 친족어 예로도 제시)","s":[2,15]},{"id":"V12","t":"어머니 → 어무이","w":"동남 방언 전반(부산 친족어 예로도 제시)","s":[2,15]},{"id":"V13","t":"할아버지 / 할머니 → 할배 / 할매 (할무이)","w":"동남 방언 전반. 위키 문서의 부산 친족어 예시에는 '할무이'","s":[2,15]},{"id":"V14","t":"삼촌, 아저씨 → 아제 / 삼춘","w":"동남 방언 전반. 2016 기사에서 '아제요'는 안동·경주 예","s":[2,6,15]},{"id":"V15","t":"아주머니 → 아지메","w":"동남 방언 전반","s":[2]},{"id":"V16","t":"간덩이 → 간디","w":"경상도 방언 예시. 부산 한정 아님","s":[1]},{"id":"V17","t":"멋지다 → 까리하다","w":"경상도 방언 예시","s":[1,15]},{"id":"V18","t":"단단히 → 단디","w":"경상도 방언 예시. 예: '단디 해라'","s":[1]},{"id":"V19","t":"봉투 → 봉다리","w":"경상도 방언 예시","s":[1]},{"id":"V20","t":"마구, 들입다 → 쌔리","w":"경상도 방언 예시","s":[1]},{"id":"V21","t":"시원스럽게 멋지다 → 깔쌈하다","w":"경상도 방언 예시(원문 표기 '깔쌈하다')","s":[1]},{"id":"V22","t":"대걸레 → 밀대","w":"위키 문서의 경상 방언 어휘 예(지역 세분 없음)","s":[15]},{"id":"V23","t":"달라붙어 귀찮게 하다 → 앵기다","w":"위키 문서의 경상 방언 어휘 예(지역 세분 없음)","s":[15]},{"id":"V24","t":"매우 / 아주 많이 → 억수로 / 천지삐까리","w":"2016 기사의 경상도 강조 표현 예('천지삐까리'=무척 많다). 부산 한정 아님","s":[6]},{"id":"V25","t":"체하다 → 언치이다 (언치 인)","w":"경남 방언으로 소개된 말(성조 표시 원문). 부산 쓰임은 확인되지 않음","s":[10]},{"id":"V26","t":"건성으로 → 벌로","w":"경남 부사로 소개됨","s":[10]},{"id":"V27","t":"이미 알고 있는 바와 같이 → 내나","w":"경남 부사('내ː나'). 표준어 '내내'(처음부터 끝까지)와 뜻이 다르므로 혼동 금지","s":[10]},{"id":"V28","t":"먼지(집 밖의 많은 먼지 / 집 안 먼지) → 미검 / 문지","w":"경남 방언에서 대상에 따라 구별해 씀","s":[10]},{"id":"V29","t":"부추 → 정구지 / 소풀","w":"정구지는 경남 북동·경북 대부분, 소풀은 경남 서남. 부산 쓰임은 확인되지 않아 인물 출신지에 맞춰 선택","s":[10]},{"id":"V30","t":"수제비 → 수제비 / 밀짱국 / 밀쩨비","w":"밀짱국은 양산·김해·통영·거제·창원 일부 등 남동 해안, 밀쩨비는 합천·의령·진주·하동·사천 등. 부산은 직접 언급 없음","s":[10]},{"id":"V31","t":"대님 → 다님계(경남 서부) / 갑땡이계(경남 중·동부)","w":"경남 내부 차이를 보여 주는 예. 부산은 직접 언급 없음","s":[10]},{"id":"P1","t":"발음: 'ㅅ'과 'ㅆ'을 뚜렷이 가르지 않는 경향이 있음(쌀→살)","w":"예) 샀다·쌌다가 같은 발음으로 들림","s":[2,8,16]},{"id":"P2","t":"발음: 'ㅓ'와 'ㅡ' 구별이 약함(경남)","w":"예) 음악 → 엄악 (경상도 일화)","s":[16,11,5]},{"id":"P3","t":"발음: 'ㅔ'와 'ㅐ'를 구별하기 어렵고, 'ㅚ·ㅟ'는 단모음으로 내지 않음(경상도 전반)","w":"예) 외갓집 → 애갓집/이갓집, 쥐 → 지, 귀신 → 구신/기신","s":[6,11]},{"id":"P4","t":"발음: 'ㅘ·ㅝ'가 단모음처럼 줄고 어두 평음이 된소리로 바뀜(경상도 전반, 경북 자료 기준)","w":"예) 과자 → 까자, 천원 → 처넌, 뭐라고 → 머라꼬, 줘라 → 조:라","s":[11]},{"id":"P5","t":"발음: 이중모음이 단모음으로 줄어드는 현상","w":"예) 의사 → 으사","s":[1]},{"id":"P6","t":"발음: 전설모음화(뒤쪽 모음이 앞쪽 모음으로 바뀜)","w":"예) 고기 → 괴기, 학교 → 핵교","s":[1,15]},{"id":"P7","t":"발음: 구개음화(경상도 전반 노년층 위주)","w":"예) 김치 → 짐치, 기름 → 지름, 힘 → 심","s":[15,16]},{"id":"P8","t":"발음: 단어의 길이(장단)로 뜻을 나누는 구별이 거의 없음","w":"예) 말(馬)과 말(語)을 길이로 구별하지 않음","s":[6,3]},{"id":"X1","t":"뭐 먹느냐? → 머 묵느노?","w":"의문사(뭐)가 있어 '-노', 경남 어미 '-느노' 형태. 반말","s":[10,15]},{"id":"X2","t":"집에 가니? → 집에 가나?","w":"의문사 없는 판단 질문이라 '-나'","s":[2,15]},{"id":"X3","t":"이게 너희 집이냐? → 이기 너거 집이가?","w":"명사('집') 뒤 판단 의문은 '-가', '이게→이기', '너희→너거'","s":[2,15]},{"id":"X4","t":"이게 뭐냐? → 이기 뭐꼬?","w":"명사 뒤 의문사 의문은 '-고'","s":[6,15]},{"id":"X5","t":"어서 오세요. → 어서 오이소.","w":"어른·손님에게 하는 공손한 명령 '-이소'","s":[1,6]},{"id":"X6","t":"여기 있어요. → 여기 있어예.","w":"해요체 '-요'를 친근하게 높이는 '-예'로 바꿈","s":[10,14,15]},{"id":"X7","t":"너 왜 그러는데?(화난 말투) → 만다꼬 그라는데?","w":"중립적인 '와'가 아니라 불만이 담긴 '만다꼬'를 써서 화냄을 표현. 욕설이 되지 않게 억양은 과장하지 않음","s":[10,14]},{"id":"X8","t":"진짜야? → 에나가?","w":"놀람·되묻기. '에나'는 경남 전반 형태(부산 한정은 아님). 판단 질문이라 '-가'","s":[10]},{"id":"X9","t":"그 아이가 그 아이냐? → 가가 가가?","w":"높낮이와 의문 어미로 뜻이 갈리는 대표 예(앞 '가'는 그 아이, 뒤는 의문 조사). 글로는 억양을 알 수 없으므로 연출 지시문 필요","s":[14,6]},{"id":"X10","t":"단단히 해라. → 단디 해라.","w":"당부·타이름. 어휘 '단디' 1개만 바꿈","s":[1]},{"id":"X11","t":"아주머니, 어서 오세요. → 아지메, 어서 오이소.","w":"호칭 '아지메'와 공손 명령 '-이소'를 결합","s":[2,1,6]},{"id":"X12","t":"안 간다니까. → 안 간다카이.","w":"거절을 확신 있게 반복하는 말. 확신 평서문에 쓰는 '-다카이'(의문문에는 쓰지 않음). 근거가 약하므로 대사당 하나만","s":[13,14]},{"id":"G1","t":"확인된 보고서: 의문사(뭐·어디·왜)가 있으면 -노(뭐 하노?), 예/아니오 질문이면 -나(밥 묵었나?)","w":"","s":[]},{"id":"G2","t":"확인된 보고서: 단어마다 높낮이가 정해져 있음 (학계에서는 '성조'인지 '높낮이 강세'인지 논쟁 있음)","w":"","s":[]},{"id":"G3","t":"확인된 보고서: 단모음 체계로 에/애, 으/어 구분이 약함: 경제→갱제, 과자→까자","w":"","s":[]},{"id":"G4","t":"확인된 보고서: -예 (해요체 대신, 부산·경남 특징), 아이가","w":"","s":[]},{"id":"G5","t":"확인된 보고서: 가가 가가? (그 아이가 그 아이니?)","w":"","s":[]}],"sources":[{"id":1,"title":"경상도방언 (한국학 디지털 위키, dh.aks.ac.kr)","url":"https://dh.aks.ac.kr/~dh_edu/wiki/index.php/%EA%B2%BD%EC%83%81%EB%8F%84%EB%B0%A9%EC%96%B8"},{"id":2,"title":"동남 방언 (한국학 디지털 위키, dh.aks.ac.kr)","url":"https://dh.aks.ac.kr/~dh_edu/wiki/index.php/%EB%8F%99%EB%82%A8_%EB%B0%A9%EC%96%B8"},{"id":3,"title":"국립국어원 새국어생활 1998년 4호 방언 해설 (8-6쪽, 제목 미확인)","url":"https://www.korean.go.kr/nkview/nklife/1998_4/8-6.html"},{"id":4,"title":"이상규, 「경북 방언의 경어법」, 새국어생활 제1권 제3호 (1991)","url":"https://www.korean.go.kr/nkview/nklife/1991_3/1_4.html"},{"id":5,"title":"이상규, 「방언·사회언어학」, 『2001년 국어학 연감』","url":"https://www.korean.go.kr/nkview/kyear/2001/2001_10.html"},{"id":6,"title":"매일신문 최재수 기자, 「[사투리 만세] ③ 서울말만 국어인교? 대구경북사투리」 (2016-01-13)","url":"https://www.imaeil.com/page/view/2016011300433822860"},{"id":7,"title":"매일신문 임소현 기자 기사 (입력 2026-04-03 표기, 제목 미확인)","url":"https://www.imaeil.com/page/view/2026032316350730753"},{"id":8,"title":"이경희, 「서울 방언과 부산 방언의 마찰음에 대한 음향학적 특성 비교」, 음성과학 9권 3호 (2002)","url":"https://koreascience.or.kr/article/JAKO200215637251663.page?lang=ko"},{"id":9,"title":"「부산 방언의 완전동화 현상」, 동남어문논집 48집 (2019)","url":"https://scholar.kyobobook.co.kr/article/detail/4010027453914"},{"id":10,"title":"김정대, 「경남 방언의 멋과 맛」, 새국어생활 제16권 제1호(2006 봄)","url":"https://www.korean.go.kr/nkview/nklife/2006_1/2006_0112.pdf"},{"id":11,"title":"이상규, 「경상북도 방언 이야기」(고향 말을 찾아서), 새국어생활 제15권 제4호(2005 겨울)","url":"https://www.korean.go.kr/nkview/nklife/2005_4/2005_0410.pdf"},{"id":12,"title":"이혁화, 「경북 서부방언의 상대경어법」, 정신문화연구 제30권 제4호(2007) (-나/노, -가/고 이형태 설명 인용)","url":"https://www.accesson.kr/ksq/assets/pdf/40618/journal-30-4-251.pdf"},{"id":13,"title":"이유미, 「인용구문에서 형성된 경상방언 종결어미 '-다카이' 연구」, 언어과학 31권 2호(2024) (서지·요약 확인)","url":"https://scholarworks.gnu.ac.kr/handle/sw.gnu/70695"},{"id":14,"title":"사용자 제공 「한국 지역별 사투리 조사 보고서」(2026-11-27), 프로젝트 내 dialects/guides/ko-user-report.json","url":"dialects/guides/ko-user-report.json"},{"id":15,"title":"위키백과 「동남 방언」(한국어, ko.wikipedia.org/wiki/경상_방언 문서) — 보조 근거","url":"https://ko.wikipedia.org/wiki/경상_방언"},{"id":16,"title":"Wikipedia, 「Gyeongsang dialect」(영문) — 보조 근거","url":"https://en.wikipedia.org/wiki/Gyeongsang_dialect"},{"id":17,"title":"세계일보(뉴시스 인용), 「원이, '무섭노' 일베 낙인…국립국어원 '질문'에도 등장」(2026-07-06) — 우리말샘 '-노' 풀이 인용","url":"https://segye.com/newsView/20260706506691"}],"guide":["먼저 인물의 관계를 정합니다: 반말 상대, 친근하게 높이는 상대('-예'), 어른·손님('-이소').","반말 질문: 동사·형용사 뒤는 '-나'(예/아니오)·'-노'(의문사), 명사 뒤는 '-가'(예/아니오)·'-고'(의문사). 예: 가나? / 어데 가노? / 이기 뭐꼬?","높임: 어른·손님에게는 '-이소', 친근한 높임은 '-요' 대신 '-예'. '-요'를 그대로 쓰면 서울말 흉내처럼 들릴 수 있습니다. 반말 명령은 표준형을 두거나 근거 있는 '오이라'만 씁니다.","'카다'는 경상도 전체 형태이므로 부산 인물도 쓸 수 있습니다. '-능교'는 경북 남동부 근거라 부산에서는 가끔만, '-니껴'(안동)·'-여'(상주)는 쓰지 않습니다.","어미는 대사당 2~3곳, 어휘는 1~2개만 바꿉니다. 특정 어미 남발(방송식 과장)을 피하고, 젊은 인물일수록 사투리를 옅게 합니다.","근거가 약한 형태(-아이가, -심더, 안했나, -삐라, -다카이 등)는 쓰되 한 대사에 하나만, 결과물에 '검토 필요'로 표시합니다. '-데이'는 근거를 못 찾아 쓰지 않습니다.","인물의 고향이 경남 서부(진주 등)나 경북이면 해당 지역 형태로 바꾸고 부산 형태와 섞지 않습니다.","억양·높낮이는 글로 옮길 수 없으므로 문장 끝 처리와 끊어 읽기를 연출 지시문으로 따로 적고, 높낮이를 '성조'라고 단정해 설명하지 않습니다."],"mistakes":["'-니껴/-니꺼'는 안동 등 경북 동북부 형태입니다. 부산 대사에 섞으면 지역이 뒤섞입니다.","'-능교'는 부산만의 말이 아닙니다. 사용자 보고서는 대구·경북에서도 많이 쓴다고 하고, 학술 근거도 경북 남동부입니다. 부산 인물에게 쓸 수는 있으나 부산 고유 표지처럼 쓰지 마세요.","'카다'(-라고 하다)를 대구 전용으로 나누는 것은 위험합니다. 사용자 보고서는 경상도 전체에서 쓴다고 합니다. '뭐라하노/뭐라카노'의 부산-대구 구분은 하나의 자료(dh 위키)가 제시한 대비일 뿐입니다.","'하이소'를 쓰면 무조건 부산 말이라고 보는 것은 위험합니다. 1998년 자료는 경남에서 하이소체가 없고 하소체를 쓴다고도 설명해 자료끼리 엇갈립니다.","'내내'(표준어)와 '반띵'(속어)은 사투리 목록이 아닙니다. 경남의 '내나'(이미 알고 있는 바와 같이)와도 뜻이 다릅니다.","'-아가주고'는 1998년 자료에서 경북(동북·남동 해안) 형태로만 확인되어 부산 근거가 없으므로 이번에 제외했습니다.","말끝 억양이 강하다는 이유로 욕설처럼 과장해 연기하는 경우가 많습니다. 자료는 인상만 말할 뿐 무례함을 말하지 않습니다.","'-습니꺼'를 부산의 대표 존댓말처럼 쓰는 것은 확인되지 않았습니다. 교육생 작업에서는 쓰지 않는 쪽을 권합니다."],"file":{"code":"ko-gs-busan","name":"경상도 – 부산·경남","language":"ko","summary":"부산·경남 방언은 반말 의문에서 동사·형용사 뒤 '-나?'(예/아니오)와 '-노?'(의문사), 명사 뒤 '-가?'와 '-고?'를 가려 쓰고, 어른·손님에게는 '-이소', 친근하게 높일 때는 '해요' 대신 '-예'를 쓰는 것이 대표적입니다. 경남 방언은 단어마다 높낮이가 정해져 있다는 설명이 많지만, 이를 '성조'로 부를지는 학계에서 논쟁이 있습니다. 부산시만 따로 조사한 공식 자료는 적어서 대부분 경남·동남 방언 전반의 근거를 부산에 적용한 것입니다. 항목마다 지역 범위를 note·condition에 적어 두었습니다.","endings":[{"standard":"-(느)냐?","dialect":"-나?","condition":"반말로 예/아니오를 묻는 판단 의문. 동사·형용사 뒤. 경남에서는 '-느나'(밥 묵느나?)로도 나타남. 명사 뒤에는 '-가?'","example_standard":"집에 가느냐?","example_dialect":"집에 가나?","source_ids":[1,2,4,10,15]},{"standard":"-(느)냐?(의문사 의문)","dialect":"-노?","condition":"반말로 어디·무엇·왜 같은 의문사가 있는 질문. 동사·형용사 뒤. 경남 자료의 '-느노'(머 묵느노?)도 같은 계열. 학자에 따라 쓰임 설명이 다를 수 있다고 국립국어원이 밝힘","example_standard":"어디 가느냐?","example_dialect":"어데 가노?","source_ids":[2,6,1,10,17]},{"standard":"-이냐?(명사 뒤 판단 의문)","dialect":"-가?","condition":"반말로 명사에 대해 예/아니오를 묻는 질문","example_standard":"이게 너희 집이냐?","example_dialect":"이기 너거 집이가?","source_ids":[2,4,15]},{"standard":"-이냐?(명사 뒤 의문사 의문)","dialect":"-고?","condition":"반말로 명사에 대해 의문사를 쓰는 질문. '-가'와 짝(판단=가, 설명=고)","example_standard":"이게 뭐냐?","example_dialect":"이기 뭐꼬?","source_ids":[6,15,12]},{"standard":"-(으)세요 / -(으)십시오(공손한 명령)","dialect":"-이소","condition":"손님·어른·처음 보는 사람에게 공손하게 시키거나 권할 때(하이소체). 반말 명령에는 쓰지 않음","example_standard":"어서 오세요.","example_dialect":"어서 오이소.","source_ids":[1,6]},{"standard":"-어요(해요체 평서)","dialect":"-어예","condition":"친근하면서도 높이는 평서문. '-요' 대신 '-예'(사용자 보고서에서 부산·경남 특징으로 제시). 경남에서는 '-예'가 공손, '-요'는 서울말 흉내 같은 불손으로 들린다는 전통적 시각이 있음","example_standard":"여기 있어요.","example_dialect":"여기 있어예.","source_ids":[2,1,10,14,15]},{"standard":"-잖아 / -지 않니?(확인하며 되짚기)","dialect":"-아이가","condition":"사용자 보고서가 부산·경남 대표 형태로 제시. 다만 문법을 설명한 학술 문헌은 이번 조사에서 찾지 못함(위키 문서에 '거 아이가?' 예문 1개뿐). 반말 대사에서 한 대사에 하나만, '검토 필요' 표시 후 사용","example_standard":"그거 네가 했잖아.","example_dialect":"그거 니가 했다 아이가. (구성 예시, 원문 예문 없음)","source_ids":[14,15]},{"standard":"-다니까(확신·강조)","dialect":"-다카이","condition":"'-다 하이'에서 형성된 경상방언 어미. 앞서 한 말을 다시 짚으며 확신을 드러내는 평서문에 쓰이고 의문문에는 잘 쓰이지 않음(이유미 2024). 경상도 전역 형태이며 부산 한정 근거는 아님","example_standard":"안 간다니까.","example_dialect":"안 간다카이. (구성 예시, 원문 예문 없음)","source_ids":[13,14]},{"standard":"-습니까?(존대 의문)","dialect":"-능교?","condition":"존대 의문. 학술 근거는 경북 남동부(대구·영천·군위·청도·포항 등)에서 확인됨. 사용자 보고서는 '부산만의 말로 취급하지 말 것(대구·경북에서도 씀)'이라고 하므로 부산·경남에서도 쓰일 수 있으나 우선순위는 낮게","example_standard":"어디 갑니까?","example_dialect":"어데 가능교?","source_ids":[4,14,11]},{"standard":"-어 버려라(버리다 보조동사, 명령)","dialect":"-삐라","condition":"1998년 자료에서 경남은 '-삐라/-삐리라', 경북은 '-뿌라'. 경북에 가까운 경남 동부(거창·창녕·밀양·김해·양산)는 '-뿌라'. 부산 쓰임은 직접 확인되지 않음. 반말 명령에 한정","example_standard":"먹어 버려라.","example_dialect":"먹어삐라. (형태 예시, 원문 예문 없음)","source_ids":[3]},{"standard":"-ㅂ시다(청유)","dialect":"-입시더","condition":"같이 하자고 권하는 말. 1991년 자료에 젊은 층 사용으로 적혀 있음(지역 명시 없음)","example_standard":"같이 가입시다.","example_dialect":"같이 가입시더.","source_ids":[4,1]},{"standard":"-어라(해라체 명령, '오다'의 명령형)","dialect":"-이라(오이라)","condition":"경남 방언 '오다' 명령형. 경북은 '온나'(1998 확인). 반말 명령에 한정","example_standard":"이리 와라.","example_dialect":"이리 오이라.","source_ids":[3]},{"standard":"-습니다(하소체 계열 평서)","dialect":"-심더 / -음니더","condition":"1998년 자료에서 경남과 경북 남동 내륙에 나오는 하소체 평서. 부산 화자 쓰임은 확인되지 않음. 노년층 대화 등 한정적으로 사용 권장","example_standard":"가십니다.","example_dialect":"가심더. (원문 예문 없음: 어미 형태만 확인, 현지 확인 필요)","source_ids":[3]},{"standard":"-지 않았니?(부정 의문)","dialect":"안했나?","condition":"경남 동부(남해·의령·울산·거제·김해·양산) 분포(1998). 부산 시내 쓰임은 자료에 없음","example_standard":"안 했니?","example_dialect":"안했나?","source_ids":[3]},{"standard":"-그러지 않았니?(부정 의문)","dialect":"안그랬나?","condition":"1998년 자료에서 경북 북부를 제외한 지역 중심(경남 거창·창녕·밀양·함양·함안·사천 등)에 분포. 부산 쓰임은 확인되지 않음","example_standard":"안 그랬니?","example_dialect":"안그랬나?","source_ids":[3]}],"vocabulary":[{"standard":"뭐라고 하느냐?","dialect":"뭐라하노?","note":"dh 위키가 부산형으로 소개(대구는 '뭐라카노'). 다만 '카다'는 경상도 전체에서 쓴다는 것이 사용자 보고서 입장이므로 부산 대사에서 '뭐라카노'도 틀린 것은 아님","source_ids":[1,14]},{"standard":"너 왜 그러는데?","dialect":"니 와그라는데?","note":"부산형으로 소개됨(대구는 '니 와카는데'). 경남 자료에서 '와 그라는데?'는 의미 중립적인 '왜' 질문","source_ids":[1,10]},{"standard":"너 왜 그러는데? (불만)","dialect":"만다꼬 그라는데?","note":"'와'와 달리 말하는 사람의 불만이 담김: '당신이 그럴 이유가 없는데 왜 그러는지'. 화난 장면에 적합(경남 자료)","source_ids":[10]},{"standard":"어떻게 하지?","dialect":"우짜지?","note":"부산형으로 소개됨(대구는 '우야지')","source_ids":[1]},{"standard":"되다","dialect":"대다","note":"부산형으로 소개됨(대구는 '디다'). 경북 자료에서 '댔나?(=됐나?)'가 확인되어 '되다'의 뜻으로 볼 수 있음","source_ids":[1,11]},{"standard":"진짜냐? / 진짜다","dialect":"에나가? / 에나다","note":"경남 자료에 '에나 가?(=진짜냐?)', '에나 다(=진짜다)'로 나옴. 혈기 왕성한 10대 사이에서는 싸움의 신호라는 설명이 붙음. 원문이 경남 전반으로 적어 부산 한정은 아님","source_ids":[10]},{"standard":"이게 뭡니까?","dialect":"이기 뭐꼬?","note":"경상도 전반 예문","source_ids":[6,15]},{"standard":"왜 이러냐? / 무슨 일 있냐?","dialect":"와이카노?","note":"2026 기사에서 경상도 남성의 말로 소개. 부산 한정 아님","source_ids":[7]},{"standard":"사내아이","dialect":"머시마","note":"동남(경남·경북) 방언 전반. 위키 문서는 '머심아'로도 적음","source_ids":[2,15]},{"standard":"계집아이","dialect":"가시나","note":"동남 방언 전반","source_ids":[2,15]},{"standard":"아버지","dialect":"아부지","note":"동남 방언 전반(부산 친족어 예로도 제시)","source_ids":[2,15]},{"standard":"어머니","dialect":"어무이","note":"동남 방언 전반(부산 친족어 예로도 제시)","source_ids":[2,15]},{"standard":"할아버지 / 할머니","dialect":"할배 / 할매 (할무이)","note":"동남 방언 전반. 위키 문서의 부산 친족어 예시에는 '할무이'","source_ids":[2,15]},{"standard":"삼촌, 아저씨","dialect":"아제 / 삼춘","note":"동남 방언 전반. 2016 기사에서 '아제요'는 안동·경주 예","source_ids":[2,6,15]},{"standard":"아주머니","dialect":"아지메","note":"동남 방언 전반","source_ids":[2]},{"standard":"간덩이","dialect":"간디","note":"경상도 방언 예시. 부산 한정 아님","source_ids":[1]},{"standard":"멋지다","dialect":"까리하다","note":"경상도 방언 예시","source_ids":[1,15]},{"standard":"단단히","dialect":"단디","note":"경상도 방언 예시. 예: '단디 해라'","source_ids":[1]},{"standard":"봉투","dialect":"봉다리","note":"경상도 방언 예시","source_ids":[1]},{"standard":"마구, 들입다","dialect":"쌔리","note":"경상도 방언 예시","source_ids":[1]},{"standard":"시원스럽게 멋지다","dialect":"깔쌈하다","note":"경상도 방언 예시(원문 표기 '깔쌈하다')","source_ids":[1]},{"standard":"대걸레","dialect":"밀대","note":"위키 문서의 경상 방언 어휘 예(지역 세분 없음)","source_ids":[15]},{"standard":"달라붙어 귀찮게 하다","dialect":"앵기다","note":"위키 문서의 경상 방언 어휘 예(지역 세분 없음)","source_ids":[15]},{"standard":"매우 / 아주 많이","dialect":"억수로 / 천지삐까리","note":"2016 기사의 경상도 강조 표현 예('천지삐까리'=무척 많다). 부산 한정 아님","source_ids":[6]},{"standard":"체하다","dialect":"언치이다 (언치 인)","note":"경남 방언으로 소개된 말(성조 표시 원문). 부산 쓰임은 확인되지 않음","source_ids":[10]},{"standard":"건성으로","dialect":"벌로","note":"경남 부사로 소개됨","source_ids":[10]},{"standard":"이미 알고 있는 바와 같이","dialect":"내나","note":"경남 부사('내ː나'). 표준어 '내내'(처음부터 끝까지)와 뜻이 다르므로 혼동 금지","source_ids":[10]},{"standard":"먼지(집 밖의 많은 먼지 / 집 안 먼지)","dialect":"미검 / 문지","note":"경남 방언에서 대상에 따라 구별해 씀","source_ids":[10]},{"standard":"부추","dialect":"정구지 / 소풀","note":"정구지는 경남 북동·경북 대부분, 소풀은 경남 서남. 부산 쓰임은 확인되지 않아 인물 출신지에 맞춰 선택","source_ids":[10]},{"standard":"수제비","dialect":"수제비 / 밀짱국 / 밀쩨비","note":"밀짱국은 양산·김해·통영·거제·창원 일부 등 남동 해안, 밀쩨비는 합천·의령·진주·하동·사천 등. 부산은 직접 언급 없음","source_ids":[10]},{"standard":"대님","dialect":"다님계(경남 서부) / 갑땡이계(경남 중·동부)","note":"경남 내부 차이를 보여 주는 예. 부산은 직접 언급 없음","source_ids":[10]}],"pronunciation":[{"rule":"'ㅅ'과 'ㅆ'을 뚜렷이 가르지 않는 경향이 있음(쌀→살). 부산 방언 마찰음 음향 연구는 마찰 구간이 서울보다 짧다고 보고했고, 위키 문서는 남해 근처 경남 방언에는 'ㅆ'이 없다고 설명함. 학교 교육으로 세대 차이가 있음","example":"샀다·쌌다가 같은 발음으로 들림","source_ids":[2,8,16]},{"rule":"'ㅓ'와 'ㅡ' 구별이 약함(경남). 경북은 구별된다는 설명이 있고, 젊은 남부 화자는 구별하는 쪽으로 변하는 중이라는 연구가 있음","example":"음악 → 엄악 (경상도 일화)","source_ids":[16,11,5]},{"rule":"'ㅔ'와 'ㅐ'를 구별하기 어렵고, 'ㅚ·ㅟ'는 단모음으로 내지 않음(경상도 전반)","example":"외갓집 → 애갓집/이갓집, 쥐 → 지, 귀신 → 구신/기신","source_ids":[6,11]},{"rule":"'ㅘ·ㅝ'가 단모음처럼 줄고 어두 평음이 된소리로 바뀜(경상도 전반, 경북 자료 기준)","example":"과자 → 까자, 천원 → 처넌, 뭐라고 → 머라꼬, 줘라 → 조:라","source_ids":[11]},{"rule":"이중모음이 단모음으로 줄어드는 현상","example":"의사 → 으사","source_ids":[1]},{"rule":"전설모음화(뒤쪽 모음이 앞쪽 모음으로 바뀜)","example":"고기 → 괴기, 학교 → 핵교","source_ids":[1,15]},{"rule":"구개음화(경상도 전반 노년층 위주)","example":"김치 → 짐치, 기름 → 지름, 힘 → 심","source_ids":[15,16]},{"rule":"단어의 길이(장단)로 뜻을 나누는 구별이 거의 없음. 대신 높낮이로 뜻을 가름","example":"말(馬)과 말(語)을 길이로 구별하지 않음","source_ids":[6,3]}],"intonation":[{"rule":"평서문은 문장 끝을 확실하게 내려 말하는 경향이 있음","source_ids":[1]},{"rule":"단어마다 높낮이가 정해져 있어 같은 소리도 높낮이로 뜻이 갈림. 경남은 1998년 자료가 고조·저조 2종류, 2006년 김정대는 저·중·고 3단설을 지지하는 등 학자마다 다르며, 사용자 보고서는 이를 '성조'로 부를지 '높낮이 강세'로 부를지 학계에 논쟁이 있다고 함","example":"눈(目)/눈(雪), 발(足)/발(簾), 밤(夜)/밤(栗)","source_ids":[3,10,14]},{"rule":"높낮이가 의미를 가르는 대표 예로 '가가 가가?'(그 아이가 그 아이니?)가 소개됨. 의문 어미와 높낮이가 함께 의미를 만듦","example":"가가 가가?","source_ids":[14,6]},{"rule":"억양이 강해서 표준어 화자에게는 거칠게 들림. 이는 인상이며 실제 말투의 무례함을 뜻하지 않으므로, 연기에서 화난 말투로 과장하지 말 것","source_ids":[6,14]},{"rule":"연기 팁: 억양을 계산하기보다 상대에게 하려는 행동(달래다, 떠보다, 챙기다)을 정하고, 어깨·목 힘을 뺀 채 현지 실제 대화를 오래 듣고 따라 함","source_ids":[14]}],"honorifics":[{"rule":"하이소체(-이소, -(스)ㅂ니다, -입시더)가 낯선 어른·손님에게 쓰는 일상적 공손 표현","example":"어서 오이소.","source_ids":[1,6]},{"rule":"친근하게 높일 때는 해요체 '-요' 대신 '-예'를 씀. 경남에서 '-예'는 공손, '-요'는 서울말 흉내·배운 티 내기로 불손하게 받아들여졌다는 전통적 시각이 있음(현재 젊은 층은 다를 수 있음)","example":"철이는예 집에 갔어예.","source_ids":[10,14]},{"rule":"하게체(-내)와 하소체(-음니다, -심더)는 쓰는 사람이 줄어드는 중","example":"-심더 (1998년 자료 형태)","source_ids":[1,3]},{"rule":"부르는 말 뒤 호격 조사는 경남에서 '-요', 경북에서 '-예'가 쓰임(1998). 위 '-예/-요' 설명과 방향이 반대로 보이므로 현지 확인이 필요","example":"(원문에 부산 예문 없음)","source_ids":[3,10]},{"rule":"합쇼체 의문 '-(스)ㅂ니까'의 방언형 '-니껴/-니꺼'는 1991년 자료에서 경북 동북부(안동·의성 등)로 확인됨. 부산에서 쓰는지는 확인하지 못함","example":"가시니껴? (경북 동북부 예)","source_ids":[4]}],"common_mistakes":["'-니껴/-니꺼'는 안동 등 경북 동북부 형태입니다. 부산 대사에 섞으면 지역이 뒤섞입니다.","'-능교'는 부산만의 말이 아닙니다. 사용자 보고서는 대구·경북에서도 많이 쓴다고 하고, 학술 근거도 경북 남동부입니다. 부산 인물에게 쓸 수는 있으나 부산 고유 표지처럼 쓰지 마세요.","'카다'(-라고 하다)를 대구 전용으로 나누는 것은 위험합니다. 사용자 보고서는 경상도 전체에서 쓴다고 합니다. '뭐라하노/뭐라카노'의 부산-대구 구분은 하나의 자료(dh 위키)가 제시한 대비일 뿐입니다.","'하이소'를 쓰면 무조건 부산 말이라고 보는 것은 위험합니다. 1998년 자료는 경남에서 하이소체가 없고 하소체를 쓴다고도 설명해 자료끼리 엇갈립니다.","'내내'(표준어)와 '반띵'(속어)은 사투리 목록이 아닙니다. 경남의 '내나'(이미 알고 있는 바와 같이)와도 뜻이 다릅니다.","'-아가주고'는 1998년 자료에서 경북(동북·남동 해안) 형태로만 확인되어 부산 근거가 없으므로 이번에 제외했습니다.","말끝 억양이 강하다는 이유로 욕설처럼 과장해 연기하는 경우가 많습니다. 자료는 인상만 말할 뿐 무례함을 말하지 않습니다.","'-습니꺼'를 부산의 대표 존댓말처럼 쓰는 것은 확인되지 않았습니다. 교육생 작업에서는 쓰지 않는 쪽을 권합니다."],"generational_notes":["2019년 연구에 따르면 부산 방언의 활용형에서 어간 모음과 어미 모음이 같아지며 한쪽이 빠지는 '완전동화' 현상이 주로 60~80대 노년층에서 확인되고, 아직 진행 중입니다.","하게체·하소체는 사용자가 줄고 있어 젊은 인물의 대사에는 쓰면 어색할 수 있습니다.","'ㅅ/ㅆ' 구별은 학교 교육의 영향으로 세대 차이가 있다고 설명됩니다.","2026년 기사의 경북 청년 설문(부산 자료 아님)에서는 청년들이 말투에서 억양과 어미를 많이 쓰고, 발음 요소는 적게 쓴다고 응답했습니다. 부산 청년 자료로 옮겨 쓰지 마세요."],"conversion_guidelines":["먼저 인물의 관계를 정합니다: 반말 상대, 친근하게 높이는 상대('-예'), 어른·손님('-이소').","반말 질문: 동사·형용사 뒤는 '-나'(예/아니오)·'-노'(의문사), 명사 뒤는 '-가'(예/아니오)·'-고'(의문사). 예: 가나? / 어데 가노? / 이기 뭐꼬?","높임: 어른·손님에게는 '-이소', 친근한 높임은 '-요' 대신 '-예'. '-요'를 그대로 쓰면 서울말 흉내처럼 들릴 수 있습니다. 반말 명령은 표준형을 두거나 근거 있는 '오이라'만 씁니다.","'카다'는 경상도 전체 형태이므로 부산 인물도 쓸 수 있습니다. '-능교'는 경북 남동부 근거라 부산에서는 가끔만, '-니껴'(안동)·'-여'(상주)는 쓰지 않습니다.","어미는 대사당 2~3곳, 어휘는 1~2개만 바꿉니다. 특정 어미 남발(방송식 과장)을 피하고, 젊은 인물일수록 사투리를 옅게 합니다.","근거가 약한 형태(-아이가, -심더, 안했나, -삐라, -다카이 등)는 쓰되 한 대사에 하나만, 결과물에 '검토 필요'로 표시합니다. '-데이'는 근거를 못 찾아 쓰지 않습니다.","인물의 고향이 경남 서부(진주 등)나 경북이면 해당 지역 형태로 바꾸고 부산 형태와 섞지 않습니다.","억양·높낮이는 글로 옮길 수 없으므로 문장 끝 처리와 끊어 읽기를 연출 지시문으로 따로 적고, 높낮이를 '성조'라고 단정해 설명하지 않습니다."],"sources":[{"id":1,"title":"경상도방언 (한국학 디지털 위키, dh.aks.ac.kr)","url":"https://dh.aks.ac.kr/~dh_edu/wiki/index.php/%EA%B2%BD%EC%83%81%EB%8F%84%EB%B0%A9%EC%96%B8","type":"encyclopedia"},{"id":2,"title":"동남 방언 (한국학 디지털 위키, dh.aks.ac.kr)","url":"https://dh.aks.ac.kr/~dh_edu/wiki/index.php/%EB%8F%99%EB%82%A8_%EB%B0%A9%EC%96%B8","type":"encyclopedia"},{"id":3,"title":"국립국어원 새국어생활 1998년 4호 방언 해설 (8-6쪽, 제목 미확인)","url":"https://www.korean.go.kr/nkview/nklife/1998_4/8-6.html","type":"official"},{"id":4,"title":"이상규, 「경북 방언의 경어법」, 새국어생활 제1권 제3호 (1991)","url":"https://www.korean.go.kr/nkview/nklife/1991_3/1_4.html","type":"official"},{"id":5,"title":"이상규, 「방언·사회언어학」, 『2001년 국어학 연감』","url":"https://www.korean.go.kr/nkview/kyear/2001/2001_10.html","type":"academic"},{"id":6,"title":"매일신문 최재수 기자, 「[사투리 만세] ③ 서울말만 국어인교? 대구경북사투리」 (2016-01-13)","url":"https://www.imaeil.com/page/view/2016011300433822860","type":"media"},{"id":7,"title":"매일신문 임소현 기자 기사 (입력 2026-04-03 표기, 제목 미확인)","url":"https://www.imaeil.com/page/view/2026032316350730753","type":"media"},{"id":8,"title":"이경희, 「서울 방언과 부산 방언의 마찰음에 대한 음향학적 특성 비교」, 음성과학 9권 3호 (2002)","url":"https://koreascience.or.kr/article/JAKO200215637251663.page?lang=ko","type":"academic"},{"id":9,"title":"「부산 방언의 완전동화 현상」, 동남어문논집 48집 (2019)","url":"https://scholar.kyobobook.co.kr/article/detail/4010027453914","type":"academic"},{"id":10,"title":"김정대, 「경남 방언의 멋과 맛」, 새국어생활 제16권 제1호(2006 봄)","url":"https://www.korean.go.kr/nkview/nklife/2006_1/2006_0112.pdf","type":"official"},{"id":11,"title":"이상규, 「경상북도 방언 이야기」(고향 말을 찾아서), 새국어생활 제15권 제4호(2005 겨울)","url":"https://www.korean.go.kr/nkview/nklife/2005_4/2005_0410.pdf","type":"official"},{"id":12,"title":"이혁화, 「경북 서부방언의 상대경어법」, 정신문화연구 제30권 제4호(2007) (-나/노, -가/고 이형태 설명 인용)","url":"https://www.accesson.kr/ksq/assets/pdf/40618/journal-30-4-251.pdf","type":"academic"},{"id":13,"title":"이유미, 「인용구문에서 형성된 경상방언 종결어미 '-다카이' 연구」, 언어과학 31권 2호(2024) (서지·요약 확인)","url":"https://scholarworks.gnu.ac.kr/handle/sw.gnu/70695","type":"academic"},{"id":14,"title":"사용자 제공 「한국 지역별 사투리 조사 보고서」(2026-11-27), 프로젝트 내 dialects/guides/ko-user-report.json","url":"dialects/guides/ko-user-report.json","type":"user_report"},{"id":15,"title":"위키백과 「동남 방언」(한국어, ko.wikipedia.org/wiki/경상_방언 문서) — 보조 근거","url":"https://ko.wikipedia.org/wiki/경상_방언","type":"encyclopedia"},{"id":16,"title":"Wikipedia, 「Gyeongsang dialect」(영문) — 보조 근거","url":"https://en.wikipedia.org/wiki/Gyeongsang_dialect","type":"encyclopedia"},{"id":17,"title":"세계일보(뉴시스 인용), 「원이, '무섭노' 일베 낙인…국립국어원 '질문'에도 등장」(2026-07-06) — 우리말샘 '-노' 풀이 인용","url":"https://segye.com/newsView/20260706506691","type":"media"}],"confidence":"low","open_questions":["부산 시내 화자가 '-(스)ㅂ니꺼'를 쓰는지 확인하지 못했습니다.","'-나/-노'가 현재 부산 젊은 층에서도 쓰이는지 확인하지 못했습니다. 근거 대부분이 1991~2016 자료입니다.","'-아이가'는 사용자 보고서가 제시하고 위키에 예문 1개가 있을 뿐, 문법 설명 문헌을 찾지 못했습니다.","'-데이'는 공식·학술 자료에서 찾지 못해 규칙에 넣지 않았습니다(1991년 자료에도 정확한 형태 없음). 현지 화자·방언 사전 확인이 필요합니다.","'-다카이'가 부산에서 쓰이는지, 그리고 '-카이' 단독 쓰임(예: 그라카이)이 어떻게 분포하는지 확인하지 못했습니다.","'뭐라하노(부산)/뭐라카노(대구)' 대비가 사용자 보고서의 '카다는 경상도 전체' 설명과 어긋나 보입니다. 부산에서 '카다'가 얼마나 쓰이는지 현지 확인이 필요합니다.","'-능교'가 부산·경남에서 얼마나 쓰이는지 학술 근거를 찾지 못했습니다(근거는 경북 남동부).","경남 하이소체 유무에 대해 1998년 자료와 다른 자료가 엇갈립니다.","호격 조사 '-요(경남)/-예(경북)'(1998)와 '-예(공손)/-요(불손)'(김정대 2006)가 서로 반대 방향으로 읽힙니다. 두 자료의 맥락(호격 대 높임 종결)이 다를 수 있어 현지 확인이 필요합니다.","'-심더'의 실제 활용 예문, '안했나?', '-삐라'가 부산 시내에서 쓰이는지 확인하지 못했습니다.","dh 위키의 '햄(부산)/히야(대구)'의 뜻을 확인하지 못했습니다.","'-아가주고'는 1998년 자료에서 경북 형태로만 나와 제외했습니다. 부산에서 쓰는 '-가(아가) 주고' 계열이 있는지는 미확인입니다.","부산 방언 어휘 중 부산 한정이 확인된 것은 거의 없습니다. 어휘는 대부분 경상도·경남 전반으로 소개된 것입니다.","dh 위키(출처 1·2)는 이번 라운드에서 일부 문장(뭐라하노 등 대비, 어휘 표)만 다시 확인했고 나머지 문장은 1차 조사 내용을 그대로 유지했습니다."],"sub_regions":[{"name":"경남 동부(부산·김해·양산·울산 인접) 대 경남 서부(진주·하동·사천 등)","note":"수제비를 '밀짱국'(양산·김해·통영·거제·창원 일부)과 '밀쩨비'(합천·의령·진주·하동·사천)로, 대님을 '다님'(서부)과 '갑땡이'(중·동부)로 다르게 부르는 등 경남 안에서도 어휘 분포가 갈림. 위키 문서는 진주 등 서부 젊은 층에서 의문 어미 '-네'가, 인용에서 '-카다' 대신 '-라다'가 나타난다고 소개(근거 약함). 따라서 부산 인물에게 진주식 형태를 섞지 않음","source_ids":[10,15]},{"name":"부산 대 경남 동부 접경","note":"'안했나?'형은 남해·의령·울산·거제·김해·양산 등 동부 경남, '안그랬나?'형은 거창·창녕·밀양·함양·사천 등에 분포(1998). 경북에 가까운 거창·창녕·밀양·김해·양산에서는 경북형 '-뿌라'도 나타남. 부산 시내 분포는 직접 확인되지 않음","source_ids":[3]},{"name":"경남(부산 포함) 대 경북(대구·안동)","note":"명령형 '오다'는 경남 '오이라', 경북 '온나'. 보조동사 '버리다'는 경남 '-삐라', 경북 '-뿌라'. 성조 체계는 경남이 2단(고·저) 또는 3단(저·중·고)이라는 학설, 경북은 고조·저조·저고조 3종류라는 설명으로 알려짐. 의문 어미는 경북에서 '-능교(대구·경주)', '-니껴(안동)', '-여(상주·김천)'로 갈리므로 부산 대사에 섞지 않음","source_ids":[3,10,11,4]},{"name":"부산 대 대구의 표지","note":"dh 위키는 '뭐라하노/우짜지/대다/니 와그라는데'를 부산형, '뭐라카노/우야지/디다/니 와카는데'를 대구형으로 대비. 대구가 부산보다 'ㅋ' 발음을 많이 써서 억양이 더 강하게 느껴진다고 설명. 그러나 사용자 보고서는 '카다'가 경상도 전체에서 쓰인다고 하므로 이 대비를 절대적 규칙으로 쓰지 말 것","source_ids":[1,14]}],"examples":[{"standard":"뭐 먹느냐?","dialect":"머 묵느노?","note":"의문사(뭐)가 있어 '-노', 경남 어미 '-느노' 형태. 반말","register":"반말","source_ids":[10,15]},{"standard":"집에 가니?","dialect":"집에 가나?","note":"의문사 없는 판단 질문이라 '-나'","register":"반말","source_ids":[2,15]},{"standard":"이게 너희 집이냐?","dialect":"이기 너거 집이가?","note":"명사('집') 뒤 판단 의문은 '-가', '이게→이기', '너희→너거'","register":"반말","source_ids":[2,15]},{"standard":"이게 뭐냐?","dialect":"이기 뭐꼬?","note":"명사 뒤 의문사 의문은 '-고'","register":"반말","source_ids":[6,15]},{"standard":"어서 오세요.","dialect":"어서 오이소.","note":"어른·손님에게 하는 공손한 명령 '-이소'","register":"합쇼체","source_ids":[1,6]},{"standard":"여기 있어요.","dialect":"여기 있어예.","note":"해요체 '-요'를 친근하게 높이는 '-예'로 바꿈","register":"해요체","source_ids":[10,14,15]},{"standard":"너 왜 그러는데?(화난 말투)","dialect":"만다꼬 그라는데?","note":"중립적인 '와'가 아니라 불만이 담긴 '만다꼬'를 써서 화냄을 표현. 욕설이 되지 않게 억양은 과장하지 않음","register":"반말","source_ids":[10,14]},{"standard":"진짜야?","dialect":"에나가?","note":"놀람·되묻기. '에나'는 경남 전반 형태(부산 한정은 아님). 판단 질문이라 '-가'","register":"반말","source_ids":[10]},{"standard":"그 아이가 그 아이냐?","dialect":"가가 가가?","note":"높낮이와 의문 어미로 뜻이 갈리는 대표 예(앞 '가'는 그 아이, 뒤는 의문 조사). 글로는 억양을 알 수 없으므로 연출 지시문 필요","register":"반말","source_ids":[14,6]},{"standard":"단단히 해라.","dialect":"단디 해라.","note":"당부·타이름. 어휘 '단디' 1개만 바꿈","register":"반말","source_ids":[1]},{"standard":"아주머니, 어서 오세요.","dialect":"아지메, 어서 오이소.","note":"호칭 '아지메'와 공손 명령 '-이소'를 결합","register":"합쇼체","constructed":true,"source_ids":[2,1,6]},{"standard":"안 간다니까.","dialect":"안 간다카이.","note":"거절을 확신 있게 반복하는 말. 확신 평서문에 쓰는 '-다카이'(의문문에는 쓰지 않음). 근거가 약하므로 대사당 하나만","register":"반말","constructed":true,"source_ids":[13,14]}]},"report":{"principles":["표준어를 단어만 1:1로 바꾸지 말고, 그 상황에서 현지 사람이 실제로 할 말로 바꾼다.","방송·드라마식 과장(특정 어미 남발)을 피한다. 실제 말투는 방송보다 덜 과장되어 있다.","같은 도라도 시·군에 따라 말이 다르다. 인물의 고향이 정해져 있으면 그에 맞춘다.","젊은 세대일수록 사투리가 옅다. 인물의 나이를 고려한다."],"use":["의문사(뭐·어디·왜)가 있으면 -노(뭐 하노?), 예/아니오 질문이면 -나(밥 묵었나?)","단어마다 높낮이가 정해져 있음 (학계에서는 '성조'인지 '높낮이 강세'인지 논쟁 있음)","단모음 체계로 에/애, 으/어 구분이 약함: 경제→갱제, 과자→까자","-예 (해요체 대신, 부산·경남 특징), 아이가","가가 가가? (그 아이가 그 아이니?)"],"avoid":["-능교를 부산만의 말로 취급하지 말 것 (대구·경북에서도 많이 씀)","카다(-라고 하다)를 대구만의 특징으로 나누지 말 것 (경상도 전체에서 씀)"]},"demo":{"wa":"V2","ni":"V2","ga":"E3","na":"E1","meo":"P4"}};
+const $ = s => document.querySelector(s);
+let sample = null, off = false, ctl = null;
+
+/* 탭 */
+function tab(n){
+  [1,2,3].forEach(k=>{ $('#t'+k).setAttribute('aria-selected', k===n); $('#p'+k).hidden = k!==n; });
+  if(n===3 && !$('#isrc').value.trim()) $('#isrc').value=$('#mono').textContent.trim();
+}
+$('#t1').onclick=()=>tab(1); $('#t2').onclick=()=>tab(2); $('#t3').onclick=()=>tab(3);
+
+/* 칩 */
+document.querySelectorAll('.row[data-g]').forEach(r=>{
+  r.addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    r.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', c===b));
+  });
+});
+const pick = g => document.querySelector('.row[data-g="'+g+'"] .chip[aria-pressed=true]').textContent;
+
+/* Claude 연결 */
+function turnOff(msg){
+  off = true;
+  const w=$('#who'); w.className='who off';
+  w.textContent = msg || '지금은 AI가 꺼져 있어요. 크롬·사파리 같은 웹 브라우저에서 claude.ai에 로그인한 뒤 이 링크를 열면 작동해요(Claude 데스크톱 앱 안에서는 작동하지 않아요). 아래는 예시 화면이에요.';
+  ['#askBtn','#writeBtn','#convBtn','#imgBtn'].forEach(s=>$(s).disabled=true);
+}
+(async()=>{
+  try{ sample = window.claude ? await window.claude.use('sample') : null; }catch(e){ sample=null; }
+  if(!sample) turnOff();
+})();
+function fail(el, e){
+  const c = e && e.code;
+  if(c==='not_granted'||c==='sampling_disabled'||c==='capability_disabled'||c==='not_declared'){ turnOff('Claude 사용을 허용하지 않아서 AI가 꺼졌어요. 다시 쓰려면 페이지를 새로 열어 주세요.'); return; }
+  if(c==='cancelled') return;
+  el.hidden=false;
+  el.textContent = c==='rate_limited' ? (e.reason==='usage_limit' ? '내 Claude 사용량 한도에 닿았어요. 나중에 다시 해 주세요.' : '요청이 몰렸어요. 잠시 뒤 다시 눌러 주세요.')
+    : c==='session_expired' ? 'claude.ai에 다시 로그인해 주세요.'
+    : c==='invalid_json' ? '답을 읽지 못했어요. 한 번 더 눌러 주세요.'
+    : '잠깐 문제가 생겼어요. 한 번 더 눌러 주세요.';
+}
+
+/* ① 질문 받기 */
+function cond(){
+  return '감정: '+pick('emo')+'\n상대: '+($('#partner').value.trim()||'정하지 않음')+'\n상황: '+($('#situ').value.trim()||'정하지 않음')+'\n길이: '+pick('len');
+}
+$('#askBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const b=$('#askBtn'), er=$('#askErr'); er.hidden=true; b.disabled=true; b.textContent='질문 만드는 중…';
+  try{
+    const r = await sample.json(
+      '너는 배우가 자기 독백을 쓰도록 돕는 도구 SOKMAL이야. 배우가 고른 조건:\n'+cond()+
+      '\n\n배우 자신의 실제 경험을 끌어내는 질문 2개를 만들어.\n1) 그 상대에게 하고 싶었지만 삼킨 말이 무엇인지\n2) 그 감정이 생긴 구체적인 순간(장소, 들은 말 한마디)\n해요체, 각 한 문장, 40자 안팎. 연기 방법이나 감정 표현 방법은 묻지 마.\nJSON만 답해: {"questions":["질문1","질문2"]}',
+      {modelTier:'quick'});
+    const qs = r && Array.isArray(r.questions) ? r.questions : [];
+    if(qs.length<2) throw {code:'invalid_json'};
+    $('#q1').textContent=String(qs[0]); $('#q2').textContent=String(qs[1]);
+    $('#qa').hidden=false; $('#a1').focus();
+  }catch(e){ fail(er,e); }
+  b.disabled=off; b.textContent='질문 다시 받기';
+};
+
+/* ① 독백 쓰기 */
+$('#writeBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const a1=$('#a1').value.trim(), a2=$('#a2').value.trim(), er=$('#writeErr');
+  if(!a1&&!a2){ er.hidden=false; er.textContent='질문에 하나라도 답해 주세요. 독백은 배우의 답에서 시작해요.'; return; }
+  er.hidden=true;
+  const m=$('#mono'), b=$('#writeBtn'); $('#monoSample').hidden=true;
+  m.className='mono wait'; m.textContent='배우의 답을 읽고 쓰는 중이에요…'; b.disabled=true; $('#monoState').textContent='쓰는 중';
+  ctl=new AbortController(); $('#stopBtn').hidden=false;
+  const len = pick('len')==='1분' ? '말로 1분 안팎(공백 포함 300~400자)' : '말로 2분 안팎(공백 포함 650~800자)';
+  try{
+    await sample(
+      '배우가 직접 연기할 독백 초안을 써 줘.\n\n조건\n'+cond()+
+      '\n\n배우의 답\nQ: '+$('#q1').textContent+'\nA: '+(a1||'(답 없음)')+'\nQ: '+$('#q2').textContent+'\nA: '+(a2||'(답 없음)')+
+      '\n\n규칙\n- 배우의 답에 나온 상황과 말을 출발점으로 삼아. 답에 없는 큰 사건(죽음, 사고, 고백 등)을 새로 지어내지 마.\n- 상대에게 직접 말하는 1인칭 구어. 실제 사람이 말하듯 짧은 문장, 되묻기, 말 끊김(…)을 써도 돼. 상황에 맞으면 욕설도 순화하지 말고 써.\n- 괄호 지문, 연기 지시, "화를 내며" 같은 감정 설명을 넣지 마. 어떻게 말할지는 배우가 정해.\n- 갑작스러운 반전으로 끝내지 말고, 감정이 쌓인 그대로 끝내.\n- 기존 희곡·영화·드라마 대사를 옮기지 마.\n- 길이: '+len+'.\n- 제목이나 설명 없이 독백 본문만 써.',
+      {modelTier:'default', cache:false, signal:ctl.signal, onText:({text})=>{ m.className='mono'; m.textContent=text; }});
+    $('#monoState').textContent='내 이야기로 쓴 초안';
+  }catch(e){ $('#monoState').textContent=''; if(e&&e.text){ m.className='mono'; m.textContent=e.text; } fail(er,e); }
+  b.disabled=off; b.textContent='다시 쓰기'; $('#stopBtn').hidden=true; ctl=null;
+};
+$('#stopBtn').onclick=()=>{ if(ctl) ctl.abort(); };
+$('#toDialect').onclick=()=>{
+  const t=$('#mono').textContent.trim();
+  const lines=t.split(/(?<=[.?!…])\s+/).map(s=>s.trim()).filter(Boolean).slice(0,8);
+  if(lines.length) $('#src').value=lines.join('\n');
+  tab(2); scrollTo({top:0,behavior:'smooth'});
+};
+
+/* ② 사투리 */
+const SRC = new Map(R.sources.map(s=>[s.id,s]));
+$('#srcCount').textContent = R.sources.length;
+const REF = new Map(R.rules.map(r=>[r.id,r]));
+const ruleText = R.rules.map(r=>r.id+' | '+r.t+(r.w?' | '+r.w:'')).join('\n');
+
+/* AI 답(바뀐 대사 + 바뀐 곳 목록)을 노란색·밑줄 조각으로 나눔 */
+function toSegments(L){
+  const conv=String(L.converted||''); const segs=[]; let pos=0;
+  const ch=(Array.isArray(L.changes)?L.changes:[]).map(c=>({to:String(c&&c.to||''),ref:c&&c.ref?String(c.ref):null})).filter(c=>c.to);
+  const hits=[];
+  ch.forEach(c=>{ let at=conv.indexOf(c.to); while(at>-1 && hits.some(h=>at<h.e && at+c.to.length>h.s)) at=conv.indexOf(c.to,at+1);
+    if(at>-1) hits.push({s:at,e:at+c.to.length,ref:c.ref}); });
+  hits.sort((a,b)=>a.s-b.s).forEach(h=>{ if(h.s>pos) segs.push({text:conv.slice(pos,h.s)});
+    const seg={text:conv.slice(h.s,h.e)}; if(h.ref && REF.has(h.ref)) seg.ref=h.ref; else seg.review=true; segs.push(seg); pos=h.e; });
+  if(pos<conv.length) segs.push({text:conv.slice(pos)});
+  return segs;
+}
+function renderOut(lines){
+  const out=$('#out'); out.textContent='';
+  const used=[];
+  lines.forEach(L=>{
+    const p=document.createElement('p'); p.className='ln';
+    (Array.isArray(L.segments)?L.segments:toSegments(L)).forEach(s=>{
+      const txt=String(s.text||''); let el;
+      if(s.ref && REF.has(String(s.ref))){ el=document.createElement('mark'); if(!used.includes(String(s.ref))) used.push(String(s.ref)); }
+      else if(s.review){ el=document.createElement('u'); }
+      else { el=document.createTextNode(txt); p.append(el); return; }
+      el.textContent=txt; p.append(el);
+    });
+    const sm=document.createElement('small'); sm.textContent=String(L.original||''); p.append(sm);
+    out.append(p);
+  });
+}
+function demoOut(){
+  renderOut([
+    {original:'왜 이렇게 늦었냐고?',segments:[{text:'와',ref:R.demo.wa},{text:' '},{text:'이래',review:true},{text:' 늦었냐고?'}]},
+    {original:'근데 첫마디가 그거야?',segments:[{text:'근데 첫마디가 그기'},{text:'가',ref:R.demo.ga},{text:'?'}]},
+    {original:'너 요즘 나한테 뭐 하나 물어본 적 있어?',segments:[{text:'니',ref:R.demo.ni},{text:' '},{text:'요새',review:true},{text:' '},{text:'내한테',review:true},{text:' '},{text:'머',ref:R.demo.meo},{text:' 하나 물어본 적 있'},{text:'나',ref:R.demo.na},{text:'?'}]}
+  ]);
+  const st=$('#convState'); st.textContent='예시 화면'; st.className='badge';
+}
+demoOut();
+
+$('#convBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const lines=$('#src').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12), er=$('#convErr'), b=$('#convBtn');
+  if(!lines.length){ er.hidden=false; er.textContent='바꿀 대사를 적어 주세요.'; return; }
+  er.hidden=true; b.disabled=true; b.textContent='바꾸는 중…';
+  const st=$('#convState'); st.textContent='바꾸는 중'; st.className='badge';
+  $('#out').textContent=''; const w=document.createElement('p'); w.className='small'; w.textContent='규칙 파일과 확인된 보고서를 읽고 바꾸는 중이에요. 30초~1분쯤 걸릴 수 있어요.'; $('#out').append(w);
+  try{
+    const r = await sample.json(
+      '너는 배우의 연습을 돕는 사투리 코치야. 표준어 대사를 경상도 "부산·경남" 사투리로 바꿔.\n\n'+
+      '## 할 일\n- 뜻, 감정, 줄바꿈, 괄호 안 지문은 그대로 두고 말투만 바꿔: 어미, 단어, 문법, 조사, 대명사, 발음이 드러나는 표기.\n'+
+      '- 단어만 1:1로 바꾸지 말고, 그 상황에서 부산 사람이 실제로 할 말로 바꿔. 표준어 어미가 남아 있으면 어색하니, 사투리로 말할 수 있는 곳은 빠짐없이 바꿔.\n'+
+      '- 다만 방송·드라마식 과장(특정 어미 남발, 드문 단어 몰아넣기)은 피해. 자연스러운 대사가 빽빽한 대사보다 낫다.\n'+
+      '- 상대가 한 말을 되받아 인용하는 말(예: "늦었냐고?")은 인용 어미 "-냐고"를 그대로 둬. 상대에게 직접 묻는 말일 때만 -노/-나/-가/-고로 바꿔.\n\n'+
+      '## 근거 쓰는 법\n- 맨 아래 "확인된 보고서"가 가장 우선이야. 규칙 파일과 다르면 보고서를 따르고, avoid에 있는 건 쓰지 마.\n'+
+      '- 규칙 파일의 examples는 검증된 변환 예시야. 그 어미와 리듬을 따라 해. conversion_guidelines를 따르고 common_mistakes는 피해. sub_regions가 섞이지 않게 부산(경남 동부) 말로 맞춰. open_questions에 있는 건 확정된 것처럼 쓰지 마.\n'+
+      '- 바꾼 곳마다 changes에 {"to":"바뀐 말(converted 안에 글자 그대로 있는 부분)","ref":"규칙 id"}를 적어. 규칙 id는 아래 "규칙 id 목록"에서 골라. 목록에서 근거를 못 찾았지만 자연스러워서 바꾼 곳은 "ref":null 로 적어(화면에 검토 필요로 표시돼).\n\n'+
+      '## 규칙 id 목록 (id | 표준 → 사투리 | 메모)\n'+ruleText+
+      '\n\n## 부산·경남 규칙 파일 (JSON)\n'+JSON.stringify(R.file)+
+      '\n\n## 확인된 보고서 (사용자가 직접 확인, 가장 우선)\n'+JSON.stringify(R.report)+
+      '\n\n## 바꿀 대사\n'+lines.map((l,i)=>(i+1)+'. '+l).join('\n')+
+      '\n\nJSON만 답해. 대사 한 줄마다 하나씩:\n{"lines":[{"original":"너 요즘 나한테 뭐 하나 물어본 적 있어?","converted":"니 요새 내한테 머 하나 물어본 적 있나?","changes":[{"to":"니","ref":"V2"},{"to":"요새","ref":null},{"to":"내한테","ref":null},{"to":"머","ref":"P4"},{"to":"있나","ref":"E1"}]}]}',
+      {modelTier:'complex', effort:'medium'});
+    if(!r || !Array.isArray(r.lines) || !r.lines.length) throw {code:'invalid_json'};
+    renderOut(r.lines); st.textContent='방금 바꾼 결과'; st.className='badge new';
+  }catch(e){ demoOut(); fail(er,e); }
+  b.disabled=off; b.textContent='다시 바꾸기';
+};
+
+/* ③ 상상 탐구 */
+const CLS={FACT:'대본에 있음',INFERENCE:'대본 근거 추론',IMAGINATIVE:'상상 제안'};
+const okHex=c=>/^#[0-9a-fA-F]{6}$/.test(String(c));
+let MODS=[];
+function renderCards(mods){
+  MODS=mods; const box=$('#cards'); box.textContent='';
+  mods.forEach((m,i)=>{
+    const c=document.createElement('div'); c.className='card';
+    const top=document.createElement('div'); top.className='top';
+    const h=document.createElement('h4'); h.textContent=String(m.title||'장면 '+(i+1));
+    const k=CLS[m.classification]?m.classification:'IMAGINATIVE';
+    const t=document.createElement('span'); t.className='cls '+k; t.textContent=CLS[k];
+    top.append(h,t); c.append(top);
+    if(m.evidence){ const e=document.createElement('p'); e.className='ev'; e.textContent='대본: “'+String(m.evidence)+'”'; c.append(e); }
+    const s=document.createElement('p'); s.className='sc'; s.textContent=(Array.isArray(m.scene)?m.scene:[String(m.scene||'')]).join(' '); c.append(s);
+    const q=document.createElement('p'); q.className='qq'; const qb=document.createElement('b'); qb.textContent='Q'; q.append(qb, document.createTextNode(String(m.question||''))); c.append(q);
+    const see=document.createElement('div'); see.className='see';
+    const sw=document.createElement('span'); sw.className='sw';
+    (Array.isArray(m.palette)?m.palette:[]).filter(okHex).slice(0,3).forEach(col=>{ const d=document.createElement('i'); d.style.background=col; sw.append(d); });
+    const btn=document.createElement('button'); btn.className='go ghost'; btn.textContent='장면 보기 ▶'; btn.onclick=()=>play(i);
+    see.append(sw,btn); c.append(see);
+    box.append(c);
+  });
+}
+let timers=[];
+function play(i){
+  const m=MODS[i]; if(!m) return;
+  const st=$('#stage'), pal=(Array.isArray(m.palette)?m.palette:[]).filter(okHex);
+  const a=pal[0]||'#1d2733', b=pal[1]||'#0e1218', c=pal[2]||a;
+  st.style.backgroundImage='linear-gradient(135deg,'+a+','+b+' 55%,'+c+')';
+  $('#stTag').textContent=CLS[m.classification]||CLS.IMAGINATIVE;
+  const L=$('#stLines'); L.textContent='';
+  const lines=Array.isArray(m.scene)?m.scene.map(String):String(m.scene||'').split(/(?<=[.?!…])\s+/);
+  lines.filter(Boolean).forEach(t=>{ const p=document.createElement('p'); p.textContent=t; L.append(p); });
+  const q=$('#stQ'); q.textContent=String(m.question||''); q.classList.remove('on');
+  st.hidden=false; $('#stageX').focus();
+  timers.forEach(clearTimeout); timers=[];
+  [...L.children].forEach((p,k)=>timers.push(setTimeout(()=>p.classList.add('on'),600+k*2600)));
+  timers.push(setTimeout(()=>q.classList.add('on'),600+L.children.length*2600+800));
+}
+function closeStage(){ timers.forEach(clearTimeout); timers=[]; $('#stage').hidden=true; }
+$('#stageX').onclick=closeStage;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('#stage').hidden) closeStage(); });
+
+renderCards([
+  {title:'비 오는 저녁, 기다리던 자리',classification:'FACT',evidence:'비 와서 버스 두 대 그냥 보냈고',scene:['정류장 지붕에서 빗물이 끊이지 않고 떨어진다.','버스 두 대가 불빛만 남기고 지나간다.','손에 쥔 휴대폰은 조용하다.'],palette:['#2B3A4A','#11161C','#5C6B78'],question:'버스 두 대를 보내는 동안, 무슨 생각을 하고 있었을까요?'},
+  {title:'먼저 맞춰 온 시간들',classification:'INFERENCE',evidence:'연락도 내가 먼저 하고',scene:['메시지 창에 내가 보낸 말풍선이 길게 이어진다.','답장은 짧고, 늦다.','그래도 다음 날 또 먼저 보낸다.'],palette:['#3A2F45','#141018','#7A6A86'],question:'처음으로 내가 더 많이 맞추고 있다고 느낀 날은 언제였을까요?'},
+  {title:'우산 하나',classification:'IMAGINATIVE',evidence:'원래 늦어서 미안하다고 하려고 했거든',scene:['우산 하나를 둘이 쓰기엔 좁다.','내 어깨 한쪽이 계속 젖는다.','상대는 그걸 모른다.'],palette:['#1F3B3A','#0D1514','#6E8C86'],question:'이 장면이 맞지 않으면 버려도 돼요. 당신이라면 어떤 장면이 떠오르나요?'}
+]);
+
+$('#imgBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const text=$('#isrc').value.trim().slice(0,6000), er=$('#imgErr'), b=$('#imgBtn'), st=$('#imgState');
+  if(!text){ er.hidden=false; er.textContent='대본을 붙여 넣어 주세요.'; return; }
+  er.hidden=true; b.disabled=true; b.textContent='장면 찾는 중…'; st.textContent='찾는 중'; st.className='badge';
+  $('#cards').textContent=''; const w=document.createElement('p'); w.className='small'; w.textContent='대본을 읽고 장면을 고르는 중이에요. 30초~1분쯤 걸릴 수 있어요.'; $('#cards').append(w);
+  try{
+    const r = await sample.json(
+      '너는 배우가 대본 속 장면을 스스로 더 많이 상상하도록 돕는 도구야. 배우 대신 상상을 정해 주지 않고, 상상의 출발점을 건넨다.\n\n'+
+      '## 할 일\n아래 대본을 읽고 배우가 머릿속에 그려 볼 만한 장면 3개를 골라.\n'+
+      '- 하나는 대본에 직접 나온 것(FACT), 하나는 대본을 근거로 추론한 것(INFERENCE), 하나는 대본에 없는 상상 제안(IMAGINATIVE)으로.\n'+
+      '- evidence: 그 장면의 근거가 되는 대본 속 말을 글자 그대로 짧게(30자 이내). IMAGINATIVE는 가장 가까운 줄.\n'+
+      '- scene: 장면 설명 3문장 배열. 보이는 것·들리는 것·몸의 감각 위주의 현재형 짧은 문장. 인물의 감정을 단정하거나 연기 방법을 지시하지 마.\n'+
+      '- palette: 그 장면의 분위기 색 3개(#RRGGBB), 어두운 색 위주로.\n'+
+      '- question: 배우가 자기 경험과 이어 볼 수 있는 열린 질문 하나(해요체). IMAGINATIVE의 질문에는 "맞지 않으면 버려도 돼요"라는 뜻을 담아.\n'+
+      '- title: 장면 이름(15자 이내).\n'+
+      '- 대본의 대사를 길게 옮기지 마. 대본에 없는 사실을 있는 것처럼 쓰지 마.\n\n'+
+      '## 대본\n<<<\n'+text+'\n>>>\n\n'+
+      'JSON만 답해: {"modules":[{"title":"","classification":"FACT","evidence":"","scene":["","",""],"palette":["#000000","#000000","#000000"],"question":""}]}',
+      {modelTier:'default'});
+    const mods = r && Array.isArray(r.modules) ? r.modules.slice(0,3) : [];
+    if(!mods.length) throw {code:'invalid_json'};
+    renderCards(mods); st.textContent='방금 만든 장면'; st.className='badge new';
+  }catch(e){ st.textContent=''; fail(er,e); }
+  b.disabled=off; b.textContent='다시 탐구하기';
+};
+}
+</script>

@@ -1,0 +1,425 @@
+<title>SOKMAL 체험판</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a tool actors use on their phone after a QR scan
+   IDEA a script page marked up with a red pencil: questions in the margin, the draft as typed script
+   PICTURE the live draft / converted lines themselves, set large in serif
+   COLOUR white paper or near-black stage, ink, SOKMAL red, highlighter yellow for sourced rules
+   TYPE Noto Serif KR for script text + Noto Sans KR for UI
+   LAYOUT one column on phone; on laptop the conditions left and the script page right */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0F0F0E);--paper:light-dark(#FAFAF8,#191917);--ink:light-dark(#141413,#EDEBE6);--body:light-dark(#3A3936,#D8D5CF);--muted:light-dark(#6B6963,#9A978F);--line:light-dark(#E2E0DB,#34332F);--red:light-dark(#D42A20,#F0564B);--redbg:light-dark(#FDECEA,#3A1A17);--hl:light-dark(#F6DFA8,#5A4A1C);--hlink:light-dark(#2B2108,#F6E7BE)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+header h1{margin:0;font:700 clamp(28px,6vw,40px)/1.05 'Noto Serif KR',serif;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);font-size:15px}
+.who{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--red);background:var(--paper);font-size:14px;color:var(--body)}
+.who.off{background:var(--redbg);color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;max-width:220px;padding:12px 10px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.pane{display:grid;gap:22px;margin-top:20px}
+@media(min-width:860px){.pane{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.page{position:sticky;top:16px}}
+.step{margin:0 0 18px}
+.step h2{margin:0 0 10px;font-size:17px}
+.step h2 span{color:var(--red);margin-right:6px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.row .l{width:3.2em;color:var(--muted);font-size:14px}
+.chip{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);font:500 15px 'Noto Sans KR',sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input[type=text],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
+.row input[type=text]{flex:1;min-width:10em}
+.q{margin:0 0 6px;padding:10px 14px;border-radius:10px;background:var(--paper);font-size:15px}
+.q b{color:var(--red);margin-right:6px}
+textarea{min-height:76px;resize:vertical;margin-bottom:12px}
+.go{min-height:48px;padding:10px 20px;border:0;border-radius:8px;background:var(--red);color:#fff;font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
+.go:disabled{opacity:.45;cursor:default}
+.go.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.page{padding:20px 22px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.page h3{display:flex;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:14px;color:var(--muted);font-weight:500}
+.mono{margin:0;min-height:8em;font:500 18px/1.85 'Noto Serif KR',serif;white-space:pre-wrap;color:var(--ink)}
+.mono.wait{color:var(--muted);font:15px/1.6 'Noto Sans KR',sans-serif}
+.foot{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.err{margin:10px 0 0;color:var(--red);font-size:14px}
+.sample{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.ln{margin:0 0 12px;font:500 19px/1.7 'Noto Serif KR',serif}
+.ln small{display:block;font:14px/1.5 'Noto Sans KR',sans-serif;color:var(--muted)}
+mark{background:var(--hl);color:var(--hlink);padding:0 2px;border-radius:2px}
+u{text-decoration:underline dotted var(--red) 2px;text-underline-offset:5px}
+.key{font-size:13px;color:var(--muted);margin:4px 0 14px}
+.rule{margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:14px;color:var(--body)}
+.rule b{color:var(--red);margin-right:6px}
+.rule a{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.small{font-size:13px;color:var(--muted)}
+.badge{padding:2px 10px;border-radius:12px;background:var(--line);color:var(--ink);font-size:13px;font-weight:700}
+.badge.new{background:var(--red);color:#fff}
+.tabs button{font-size:15px;padding:12px 6px}
+.card{margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.card .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+.card h4{margin:0;font:700 18px/1.4 'Noto Serif KR',serif;flex:1;min-width:10em}
+.cls{padding:2px 9px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
+.cls.FACT{background:var(--ink);color:var(--bg)}
+.cls.INFERENCE{background:var(--hl);color:var(--hlink)}
+.cls.IMAGINATIVE{box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red)}
+.card .ev{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.card .sc{margin:0 0 8px;font:500 16px/1.75 'Noto Serif KR',serif}
+.card .qq{margin:0 0 10px;font-size:15px}
+.card .qq b{color:var(--red);margin-right:6px}
+.sw{display:flex;gap:4px;margin-right:auto}
+.sw i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.see{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.see .go{min-height:40px;padding:6px 14px;font-size:14px}
+.stage{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;padding:max(8vh,60px) max(8vw,20px);color:#F3F1EC;background:#111;background-size:220% 220%;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{from{background-position:0% 30%}to{background-position:100% 70%}}
+.stage .x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;min-height:40px;padding:6px 14px;border:0;border-radius:20px;background:rgba(0,0,0,.35);color:#fff;font:500 14px 'Noto Sans KR',sans-serif;cursor:pointer}
+.st-tag{margin:0 0 22px;font-size:14px;opacity:.8}
+.st-lines p{margin:0 0 14px;font:500 clamp(20px,3.4vw,30px)/1.6 'Noto Serif KR',serif;opacity:0;transform:translateY(8px);transition:opacity 1.4s ease,transform 1.4s ease;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.st-lines p.on{opacity:1;transform:none}
+.st-q{margin:26px 0 0;font-size:17px;opacity:0;transition:opacity 1.4s ease}
+.st-q.on{opacity:.95}
+@media(prefers-reduced-motion:reduce){.stage{animation:none}.st-lines p,.st-q{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>SOKMAL 체험판</h1>
+    <p>배우의 이야기로 쓰고, 근거 있는 사투리로 연습해요.</p>
+  </header>
+  <p class="who" id="who">AI 답은 이 페이지를 연 사람의 Claude 사용량으로 만들어져요. 처음 한 번 허용할지 물어봐요.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t1" aria-selected="true" aria-controls="p1">① 묻고 쓰기</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">② 사투리 변환</button>
+    <button role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 상상 탐구</button>
+  </div>
+
+  <section class="pane" id="p1" role="tabpanel">
+    <div>
+      <div class="step">
+        <h2><span>1</span>어떤 독백이 필요해요?</h2>
+        <div class="row" data-g="emo"><span class="l">감정</span><button class="chip" aria-pressed="true">분노</button><button class="chip" aria-pressed="false">허탈</button><button class="chip" aria-pressed="false">그리움</button><button class="chip" aria-pressed="false">미안함</button></div>
+        <div class="row"><span class="l">상대</span><input type="text" id="partner" value="썸 타는 사람" maxlength="40"></div>
+        <div class="row"><span class="l">상황</span><input type="text" id="situ" value="썸이 끝나 가는 때" maxlength="60"></div>
+        <div class="row" data-g="len"><span class="l">길이</span><button class="chip" aria-pressed="true">1분</button><button class="chip" aria-pressed="false">2분</button></div>
+        <button class="go" id="askBtn">질문 받기</button>
+        <p class="err" id="askErr" hidden></p>
+      </div>
+      <div class="step" id="qa" hidden>
+        <h2><span>2</span>내 경험으로 답해 주세요</h2>
+        <p class="q"><b>Q</b><span id="q1"></span></p>
+        <textarea id="a1" placeholder="떠오르는 대로 짧게 적어도 돼요"></textarea>
+        <p class="q"><b>Q</b><span id="q2"></span></p>
+        <textarea id="a2" placeholder="그때 들은 말 한마디가 있으면 그대로 적어 주세요"></textarea>
+        <button class="go" id="writeBtn">독백 쓰기</button>
+      </div>
+    </div>
+    <article class="page" aria-live="polite">
+      <h3><span>초안</span><span id="monoState"></span></h3>
+      <p class="sample" id="monoSample">예시 초안 · 질문에 답하면 내 이야기로 바뀌어요</p>
+      <p class="mono" id="mono">왜 이렇게 늦었냐고? …나 퇴근하고 바로 온 거야. 비 와서 버스 두 대 그냥 보냈고. 근데 첫마디가 그거야? 아니, 됐어. 고맙단 말 들으려고 온 거 아니니까. 근데 요즘 좀 그렇잖아. 연락도 내가 먼저 하고, 약속도 내가 맞추고. 처음엔 그게 좋았어. 근데 너는 이제 그게 그냥 원래 그런 건 줄 알잖아. 너 요즘 나한테 뭐 하나 물어본 적 있어? 없잖아. …그래, 나 화났어.</p>
+      <p class="foot">어떻게 말할지는 배우의 몫이에요. 초안에는 연기 지시를 넣지 않아요.</p>
+      <p class="err" id="writeErr" hidden></p>
+      <div class="btns" style="margin-top:12px">
+        <button class="go ghost" id="toDialect">이 독백 사투리로 바꾸기 →</button>
+        <button class="go ghost" id="stopBtn" hidden>멈추기</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="pane" id="p2" role="tabpanel" hidden>
+    <div>
+      <div class="step">
+        <h2><span>1</span>바꿀 대사</h2>
+        <p class="small" style="margin:0 0 8px">지역: 경상도 – 부산·경남 · 반말 · 한 줄에 한 문장</p>
+        <textarea id="src" style="min-height:150px">연락도 내가 먼저 하고, 약속도 내가 맞추고.
+근데 너는 이제 그게 그냥 원래 그런 건 줄 알잖아.
+오늘 어땠는지, 밥은 먹었는지. 없잖아.
+…그래, 나 화났어.</textarea>
+        <button class="go" id="convBtn">사투리로 바꾸기</button>
+        <p class="err" id="convErr" hidden></p>
+      </div>
+      <p class="small">규칙 자료: 배우의 저장소 부산·경남 사투리 규칙(출처 <span id="srcCount"></span>곳). 자료 스스로 근거가 약하다고 밝힌 부분이 있어요. 실제 화자에게 한 번 더 확인해 주세요.</p>
+    </div>
+    <article class="page" aria-live="polite">
+      <h3><span>사투리</span><span id="convState"></span></h3>
+      <div id="out"></div>
+      <p class="key"><mark>노란색</mark> 출처 있는 규칙 · <u>밑줄</u> 출처를 못 찾음, 검토 필요</p>
+    </article>
+  </section>
+
+  <section class="pane" id="p3" role="tabpanel" hidden>
+    <div>
+      <div class="step">
+        <h2><span>1</span>대본</h2>
+        <p class="small" style="margin:0 0 8px">독백이나 장면을 붙여 넣어요. ① 묻고 쓰기에서 쓴 독백이 있으면 그대로 들어와요.</p>
+        <textarea id="isrc" style="min-height:170px"></textarea>
+        <button class="go" id="imgBtn">상상 탐구 시작</button>
+        <p class="err" id="imgErr" hidden></p>
+      </div>
+      <p class="small">AI가 배우 대신 상상하지 않아요. 질문과 장면을 건네고, 무엇이 대본에 있고 무엇이 상상인지 표시해요. 맞지 않는 장면은 버려도 돼요.</p>
+    </div>
+    <article class="page" aria-live="polite">
+      <h3><span>장면 카드</span><span id="imgState" class="badge">예시 화면</span></h3>
+      <div id="cards"></div>
+    </article>
+  </section>
+</div>
+
+<div class="stage" id="stage" hidden role="dialog" aria-modal="true" aria-label="장면 보기">
+  <button class="x" id="stageX" aria-label="닫기">닫기 ✕</button>
+  <p class="st-tag" id="stTag"></p>
+  <div class="st-lines" id="stLines"></div>
+  <p class="st-q" id="stQ"></p>
+</div>
+
+<script>
+{
+const R = /*RULES*/null;
+const $ = s => document.querySelector(s);
+let sample = null, off = false, ctl = null;
+
+/* 탭 */
+function tab(n){
+  [1,2,3].forEach(k=>{ $('#t'+k).setAttribute('aria-selected', k===n); $('#p'+k).hidden = k!==n; });
+  if(n===3 && !$('#isrc').value.trim()) $('#isrc').value=$('#mono').textContent.trim();
+}
+$('#t1').onclick=()=>tab(1); $('#t2').onclick=()=>tab(2); $('#t3').onclick=()=>tab(3);
+
+/* 칩 */
+document.querySelectorAll('.row[data-g]').forEach(r=>{
+  r.addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    r.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', c===b));
+  });
+});
+const pick = g => document.querySelector('.row[data-g="'+g+'"] .chip[aria-pressed=true]').textContent;
+
+/* Claude 연결 */
+function turnOff(msg){
+  off = true;
+  const w=$('#who'); w.className='who off';
+  w.textContent = msg || '지금은 AI가 꺼져 있어요. 크롬·사파리 같은 웹 브라우저에서 claude.ai에 로그인한 뒤 이 링크를 열면 작동해요(Claude 데스크톱 앱 안에서는 작동하지 않아요). 아래는 예시 화면이에요.';
+  ['#askBtn','#writeBtn','#convBtn','#imgBtn'].forEach(s=>$(s).disabled=true);
+}
+(async()=>{
+  try{ sample = window.claude ? await window.claude.use('sample') : null; }catch(e){ sample=null; }
+  if(!sample) turnOff();
+})();
+function fail(el, e){
+  const c = e && e.code;
+  if(c==='not_granted'||c==='sampling_disabled'||c==='capability_disabled'||c==='not_declared'){ turnOff('Claude 사용을 허용하지 않아서 AI가 꺼졌어요. 다시 쓰려면 페이지를 새로 열어 주세요.'); return; }
+  if(c==='cancelled') return;
+  el.hidden=false;
+  el.textContent = c==='rate_limited' ? (e.reason==='usage_limit' ? '내 Claude 사용량 한도에 닿았어요. 나중에 다시 해 주세요.' : '요청이 몰렸어요. 잠시 뒤 다시 눌러 주세요.')
+    : c==='session_expired' ? 'claude.ai에 다시 로그인해 주세요.'
+    : c==='invalid_json' ? '답을 읽지 못했어요. 한 번 더 눌러 주세요.'
+    : '잠깐 문제가 생겼어요. 한 번 더 눌러 주세요.';
+}
+
+/* ① 질문 받기 */
+function cond(){
+  return '감정: '+pick('emo')+'\n상대: '+($('#partner').value.trim()||'정하지 않음')+'\n상황: '+($('#situ').value.trim()||'정하지 않음')+'\n길이: '+pick('len');
+}
+$('#askBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const b=$('#askBtn'), er=$('#askErr'); er.hidden=true; b.disabled=true; b.textContent='질문 만드는 중…';
+  try{
+    const r = await sample.json(
+      '너는 배우가 자기 독백을 쓰도록 돕는 도구 SOKMAL이야. 배우가 고른 조건:\n'+cond()+
+      '\n\n배우 자신의 실제 경험을 끌어내는 질문 2개를 만들어.\n1) 그 상대에게 하고 싶었지만 삼킨 말이 무엇인지\n2) 그 감정이 생긴 구체적인 순간(장소, 들은 말 한마디)\n해요체, 각 한 문장, 40자 안팎. 연기 방법이나 감정 표현 방법은 묻지 마.\nJSON만 답해: {"questions":["질문1","질문2"]}',
+      {modelTier:'quick'});
+    const qs = r && Array.isArray(r.questions) ? r.questions : [];
+    if(qs.length<2) throw {code:'invalid_json'};
+    $('#q1').textContent=String(qs[0]); $('#q2').textContent=String(qs[1]);
+    $('#qa').hidden=false; $('#a1').focus();
+  }catch(e){ fail(er,e); }
+  b.disabled=off; b.textContent='질문 다시 받기';
+};
+
+/* ① 독백 쓰기 */
+$('#writeBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const a1=$('#a1').value.trim(), a2=$('#a2').value.trim(), er=$('#writeErr');
+  if(!a1&&!a2){ er.hidden=false; er.textContent='질문에 하나라도 답해 주세요. 독백은 배우의 답에서 시작해요.'; return; }
+  er.hidden=true;
+  const m=$('#mono'), b=$('#writeBtn'); $('#monoSample').hidden=true;
+  m.className='mono wait'; m.textContent='배우의 답을 읽고 쓰는 중이에요…'; b.disabled=true; $('#monoState').textContent='쓰는 중';
+  ctl=new AbortController(); $('#stopBtn').hidden=false;
+  const len = pick('len')==='1분' ? '말로 1분 안팎(공백 포함 300~400자)' : '말로 2분 안팎(공백 포함 650~800자)';
+  try{
+    await sample(
+      '배우가 직접 연기할 독백 초안을 써 줘.\n\n조건\n'+cond()+
+      '\n\n배우의 답\nQ: '+$('#q1').textContent+'\nA: '+(a1||'(답 없음)')+'\nQ: '+$('#q2').textContent+'\nA: '+(a2||'(답 없음)')+
+      '\n\n규칙\n- 배우의 답에 나온 상황과 말을 출발점으로 삼아. 답에 없는 큰 사건(죽음, 사고, 고백 등)을 새로 지어내지 마.\n- 상대에게 직접 말하는 1인칭 구어. 실제 사람이 말하듯 짧은 문장, 되묻기, 말 끊김(…)을 써도 돼. 상황에 맞으면 욕설도 순화하지 말고 써.\n- 괄호 지문, 연기 지시, "화를 내며" 같은 감정 설명을 넣지 마. 어떻게 말할지는 배우가 정해.\n- 갑작스러운 반전으로 끝내지 말고, 감정이 쌓인 그대로 끝내.\n- 기존 희곡·영화·드라마 대사를 옮기지 마.\n- 길이: '+len+'.\n- 제목이나 설명 없이 독백 본문만 써.',
+      {modelTier:'default', cache:false, signal:ctl.signal, onText:({text})=>{ m.className='mono'; m.textContent=text; }});
+    $('#monoState').textContent='내 이야기로 쓴 초안';
+  }catch(e){ $('#monoState').textContent=''; if(e&&e.text){ m.className='mono'; m.textContent=e.text; } fail(er,e); }
+  b.disabled=off; b.textContent='다시 쓰기'; $('#stopBtn').hidden=true; ctl=null;
+};
+$('#stopBtn').onclick=()=>{ if(ctl) ctl.abort(); };
+$('#toDialect').onclick=()=>{
+  const t=$('#mono').textContent.trim();
+  const lines=t.split(/(?<=[.?!…])\s+/).map(s=>s.trim()).filter(Boolean).slice(0,8);
+  if(lines.length) $('#src').value=lines.join('\n');
+  tab(2); scrollTo({top:0,behavior:'smooth'});
+};
+
+/* ② 사투리 */
+const SRC = new Map(R.sources.map(s=>[s.id,s]));
+$('#srcCount').textContent = R.sources.length;
+const REF = new Map(R.rules.map(r=>[r.id,r]));
+const ruleText = R.rules.map(r=>r.id+' | '+r.t+(r.w?' | '+r.w:'')).join('\n');
+
+/* AI 답(바뀐 대사 + 바뀐 곳 목록)을 노란색·밑줄 조각으로 나눔 */
+function toSegments(L){
+  const conv=String(L.converted||''); const segs=[]; let pos=0;
+  const ch=(Array.isArray(L.changes)?L.changes:[]).map(c=>({to:String(c&&c.to||''),ref:c&&c.ref?String(c.ref):null})).filter(c=>c.to);
+  const hits=[];
+  ch.forEach(c=>{ let at=conv.indexOf(c.to); while(at>-1 && hits.some(h=>at<h.e && at+c.to.length>h.s)) at=conv.indexOf(c.to,at+1);
+    if(at>-1) hits.push({s:at,e:at+c.to.length,ref:c.ref}); });
+  hits.sort((a,b)=>a.s-b.s).forEach(h=>{ if(h.s>pos) segs.push({text:conv.slice(pos,h.s)});
+    const seg={text:conv.slice(h.s,h.e)}; if(h.ref && REF.has(h.ref)) seg.ref=h.ref; else seg.review=true; segs.push(seg); pos=h.e; });
+  if(pos<conv.length) segs.push({text:conv.slice(pos)});
+  return segs;
+}
+function renderOut(lines){
+  const out=$('#out'); out.textContent='';
+  const used=[];
+  lines.forEach(L=>{
+    const p=document.createElement('p'); p.className='ln';
+    (Array.isArray(L.segments)?L.segments:toSegments(L)).forEach(s=>{
+      const txt=String(s.text||''); let el;
+      if(s.ref && REF.has(String(s.ref))){ el=document.createElement('mark'); if(!used.includes(String(s.ref))) used.push(String(s.ref)); }
+      else if(s.review){ el=document.createElement('u'); }
+      else { el=document.createTextNode(txt); p.append(el); return; }
+      el.textContent=txt; p.append(el);
+    });
+    const sm=document.createElement('small'); sm.textContent=String(L.original||''); p.append(sm);
+    out.append(p);
+  });
+}
+function demoOut(){
+  renderOut([
+    {original:'왜 이렇게 늦었냐고?',segments:[{text:'와',ref:R.demo.wa},{text:' '},{text:'이래',review:true},{text:' 늦었냐고?'}]},
+    {original:'근데 첫마디가 그거야?',segments:[{text:'근데 첫마디가 그기'},{text:'가',ref:R.demo.ga},{text:'?'}]},
+    {original:'너 요즘 나한테 뭐 하나 물어본 적 있어?',segments:[{text:'니',ref:R.demo.ni},{text:' '},{text:'요새',review:true},{text:' '},{text:'내한테',review:true},{text:' '},{text:'머',ref:R.demo.meo},{text:' 하나 물어본 적 있'},{text:'나',ref:R.demo.na},{text:'?'}]}
+  ]);
+  const st=$('#convState'); st.textContent='예시 화면'; st.className='badge';
+}
+demoOut();
+
+$('#convBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const lines=$('#src').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12), er=$('#convErr'), b=$('#convBtn');
+  if(!lines.length){ er.hidden=false; er.textContent='바꿀 대사를 적어 주세요.'; return; }
+  er.hidden=true; b.disabled=true; b.textContent='바꾸는 중…';
+  const st=$('#convState'); st.textContent='바꾸는 중'; st.className='badge';
+  $('#out').textContent=''; const w=document.createElement('p'); w.className='small'; w.textContent='규칙 파일과 확인된 보고서를 읽고 바꾸는 중이에요. 30초~1분쯤 걸릴 수 있어요.'; $('#out').append(w);
+  try{
+    const r = await sample.json(
+      '너는 배우의 연습을 돕는 사투리 코치야. 표준어 대사를 경상도 "부산·경남" 사투리로 바꿔.\n\n'+
+      '## 할 일\n- 뜻, 감정, 줄바꿈, 괄호 안 지문은 그대로 두고 말투만 바꿔: 어미, 단어, 문법, 조사, 대명사, 발음이 드러나는 표기.\n'+
+      '- 단어만 1:1로 바꾸지 말고, 그 상황에서 부산 사람이 실제로 할 말로 바꿔. 표준어 어미가 남아 있으면 어색하니, 사투리로 말할 수 있는 곳은 빠짐없이 바꿔.\n'+
+      '- 다만 방송·드라마식 과장(특정 어미 남발, 드문 단어 몰아넣기)은 피해. 자연스러운 대사가 빽빽한 대사보다 낫다.\n'+
+      '- 상대가 한 말을 되받아 인용하는 말(예: "늦었냐고?")은 인용 어미 "-냐고"를 그대로 둬. 상대에게 직접 묻는 말일 때만 -노/-나/-가/-고로 바꿔.\n\n'+
+      '## 근거 쓰는 법\n- 맨 아래 "확인된 보고서"가 가장 우선이야. 규칙 파일과 다르면 보고서를 따르고, avoid에 있는 건 쓰지 마.\n'+
+      '- 규칙 파일의 examples는 검증된 변환 예시야. 그 어미와 리듬을 따라 해. conversion_guidelines를 따르고 common_mistakes는 피해. sub_regions가 섞이지 않게 부산(경남 동부) 말로 맞춰. open_questions에 있는 건 확정된 것처럼 쓰지 마.\n'+
+      '- 바꾼 곳마다 changes에 {"to":"바뀐 말(converted 안에 글자 그대로 있는 부분)","ref":"규칙 id"}를 적어. 규칙 id는 아래 "규칙 id 목록"에서 골라. 목록에서 근거를 못 찾았지만 자연스러워서 바꾼 곳은 "ref":null 로 적어(화면에 검토 필요로 표시돼).\n\n'+
+      '## 규칙 id 목록 (id | 표준 → 사투리 | 메모)\n'+ruleText+
+      '\n\n## 부산·경남 규칙 파일 (JSON)\n'+JSON.stringify(R.file)+
+      '\n\n## 확인된 보고서 (사용자가 직접 확인, 가장 우선)\n'+JSON.stringify(R.report)+
+      '\n\n## 바꿀 대사\n'+lines.map((l,i)=>(i+1)+'. '+l).join('\n')+
+      '\n\nJSON만 답해. 대사 한 줄마다 하나씩:\n{"lines":[{"original":"너 요즘 나한테 뭐 하나 물어본 적 있어?","converted":"니 요새 내한테 머 하나 물어본 적 있나?","changes":[{"to":"니","ref":"V2"},{"to":"요새","ref":null},{"to":"내한테","ref":null},{"to":"머","ref":"P4"},{"to":"있나","ref":"E1"}]}]}',
+      {modelTier:'complex', effort:'medium'});
+    if(!r || !Array.isArray(r.lines) || !r.lines.length) throw {code:'invalid_json'};
+    renderOut(r.lines); st.textContent='방금 바꾼 결과'; st.className='badge new';
+  }catch(e){ demoOut(); fail(er,e); }
+  b.disabled=off; b.textContent='다시 바꾸기';
+};
+
+/* ③ 상상 탐구 */
+const CLS={FACT:'대본에 있음',INFERENCE:'대본 근거 추론',IMAGINATIVE:'상상 제안'};
+const okHex=c=>/^#[0-9a-fA-F]{6}$/.test(String(c));
+let MODS=[];
+function renderCards(mods){
+  MODS=mods; const box=$('#cards'); box.textContent='';
+  mods.forEach((m,i)=>{
+    const c=document.createElement('div'); c.className='card';
+    const top=document.createElement('div'); top.className='top';
+    const h=document.createElement('h4'); h.textContent=String(m.title||'장면 '+(i+1));
+    const k=CLS[m.classification]?m.classification:'IMAGINATIVE';
+    const t=document.createElement('span'); t.className='cls '+k; t.textContent=CLS[k];
+    top.append(h,t); c.append(top);
+    if(m.evidence){ const e=document.createElement('p'); e.className='ev'; e.textContent='대본: “'+String(m.evidence)+'”'; c.append(e); }
+    const s=document.createElement('p'); s.className='sc'; s.textContent=(Array.isArray(m.scene)?m.scene:[String(m.scene||'')]).join(' '); c.append(s);
+    const q=document.createElement('p'); q.className='qq'; const qb=document.createElement('b'); qb.textContent='Q'; q.append(qb, document.createTextNode(String(m.question||''))); c.append(q);
+    const see=document.createElement('div'); see.className='see';
+    const sw=document.createElement('span'); sw.className='sw';
+    (Array.isArray(m.palette)?m.palette:[]).filter(okHex).slice(0,3).forEach(col=>{ const d=document.createElement('i'); d.style.background=col; sw.append(d); });
+    const btn=document.createElement('button'); btn.className='go ghost'; btn.textContent='장면 보기 ▶'; btn.onclick=()=>play(i);
+    see.append(sw,btn); c.append(see);
+    box.append(c);
+  });
+}
+let timers=[];
+function play(i){
+  const m=MODS[i]; if(!m) return;
+  const st=$('#stage'), pal=(Array.isArray(m.palette)?m.palette:[]).filter(okHex);
+  const a=pal[0]||'#1d2733', b=pal[1]||'#0e1218', c=pal[2]||a;
+  st.style.backgroundImage='linear-gradient(135deg,'+a+','+b+' 55%,'+c+')';
+  $('#stTag').textContent=CLS[m.classification]||CLS.IMAGINATIVE;
+  const L=$('#stLines'); L.textContent='';
+  const lines=Array.isArray(m.scene)?m.scene.map(String):String(m.scene||'').split(/(?<=[.?!…])\s+/);
+  lines.filter(Boolean).forEach(t=>{ const p=document.createElement('p'); p.textContent=t; L.append(p); });
+  const q=$('#stQ'); q.textContent=String(m.question||''); q.classList.remove('on');
+  st.hidden=false; $('#stageX').focus();
+  timers.forEach(clearTimeout); timers=[];
+  [...L.children].forEach((p,k)=>timers.push(setTimeout(()=>p.classList.add('on'),600+k*2600)));
+  timers.push(setTimeout(()=>q.classList.add('on'),600+L.children.length*2600+800));
+}
+function closeStage(){ timers.forEach(clearTimeout); timers=[]; $('#stage').hidden=true; }
+$('#stageX').onclick=closeStage;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('#stage').hidden) closeStage(); });
+
+renderCards([
+  {title:'비 오는 저녁, 기다리던 자리',classification:'FACT',evidence:'비 와서 버스 두 대 그냥 보냈고',scene:['정류장 지붕에서 빗물이 끊이지 않고 떨어진다.','버스 두 대가 불빛만 남기고 지나간다.','손에 쥔 휴대폰은 조용하다.'],palette:['#2B3A4A','#11161C','#5C6B78'],question:'버스 두 대를 보내는 동안, 무슨 생각을 하고 있었을까요?'},
+  {title:'먼저 맞춰 온 시간들',classification:'INFERENCE',evidence:'연락도 내가 먼저 하고',scene:['메시지 창에 내가 보낸 말풍선이 길게 이어진다.','답장은 짧고, 늦다.','그래도 다음 날 또 먼저 보낸다.'],palette:['#3A2F45','#141018','#7A6A86'],question:'처음으로 내가 더 많이 맞추고 있다고 느낀 날은 언제였을까요?'},
+  {title:'우산 하나',classification:'IMAGINATIVE',evidence:'원래 늦어서 미안하다고 하려고 했거든',scene:['우산 하나를 둘이 쓰기엔 좁다.','내 어깨 한쪽이 계속 젖는다.','상대는 그걸 모른다.'],palette:['#1F3B3A','#0D1514','#6E8C86'],question:'이 장면이 맞지 않으면 버려도 돼요. 당신이라면 어떤 장면이 떠오르나요?'}
+]);
+
+$('#imgBtn').onclick = async ()=>{
+  if(off||!sample) return;
+  const text=$('#isrc').value.trim().slice(0,6000), er=$('#imgErr'), b=$('#imgBtn'), st=$('#imgState');
+  if(!text){ er.hidden=false; er.textContent='대본을 붙여 넣어 주세요.'; return; }
+  er.hidden=true; b.disabled=true; b.textContent='장면 찾는 중…'; st.textContent='찾는 중'; st.className='badge';
+  $('#cards').textContent=''; const w=document.createElement('p'); w.className='small'; w.textContent='대본을 읽고 장면을 고르는 중이에요. 30초~1분쯤 걸릴 수 있어요.'; $('#cards').append(w);
+  try{
+    const r = await sample.json(
+      '너는 배우가 대본 속 장면을 스스로 더 많이 상상하도록 돕는 도구야. 배우 대신 상상을 정해 주지 않고, 상상의 출발점을 건넨다.\n\n'+
+      '## 할 일\n아래 대본을 읽고 배우가 머릿속에 그려 볼 만한 장면 3개를 골라.\n'+
+      '- 하나는 대본에 직접 나온 것(FACT), 하나는 대본을 근거로 추론한 것(INFERENCE), 하나는 대본에 없는 상상 제안(IMAGINATIVE)으로.\n'+
+      '- evidence: 그 장면의 근거가 되는 대본 속 말을 글자 그대로 짧게(30자 이내). IMAGINATIVE는 가장 가까운 줄.\n'+
+      '- scene: 장면 설명 3문장 배열. 보이는 것·들리는 것·몸의 감각 위주의 현재형 짧은 문장. 인물의 감정을 단정하거나 연기 방법을 지시하지 마.\n'+
+      '- palette: 그 장면의 분위기 색 3개(#RRGGBB), 어두운 색 위주로.\n'+
+      '- question: 배우가 자기 경험과 이어 볼 수 있는 열린 질문 하나(해요체). IMAGINATIVE의 질문에는 "맞지 않으면 버려도 돼요"라는 뜻을 담아.\n'+
+      '- title: 장면 이름(15자 이내).\n'+
+      '- 대본의 대사를 길게 옮기지 마. 대본에 없는 사실을 있는 것처럼 쓰지 마.\n\n'+
+      '## 대본\n<<<\n'+text+'\n>>>\n\n'+
+      'JSON만 답해: {"modules":[{"title":"","classification":"FACT","evidence":"","scene":["","",""],"palette":["#000000","#000000","#000000"],"question":""}]}',
+      {modelTier:'default'});
+    const mods = r && Array.isArray(r.modules) ? r.modules.slice(0,3) : [];
+    if(!mods.length) throw {code:'invalid_json'};
+    renderCards(mods); st.textContent='방금 만든 장면'; st.className='badge new';
+  }catch(e){ st.textContent=''; fail(er,e); }
+  b.disabled=off; b.textContent='다시 탐구하기';
+};
+}
+</script>

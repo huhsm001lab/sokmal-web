@@ -86,6 +86,10 @@ u{text-decoration:underline dotted var(--red) 2px;text-underline-offset:5px}
 .st-q{margin:26px 0 0;font-size:17px;opacity:0;transition:opacity 1.4s ease}
 .st-q.on{opacity:.95}
 @media(prefers-reduced-motion:reduce){.stage{animation:none}.st-lines p,.st-q{transition:none}}
+.fb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:36px;padding:18px 20px;border:1.5px solid var(--red);border-radius:10px;background:var(--redbg)}
+.fb h2{margin:0 0 4px;font:700 19px/1.4 'Noto Serif KR',serif}
+.fb p{margin:0;font-size:14px;color:var(--body)}
+.fb a.go{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 
 <div class="wrap">
@@ -170,6 +174,14 @@ u{text-decoration:underline dotted var(--red) 2px;text-underline-offset:5px}
       <h3><span>장면 카드</span><span id="imgState" class="badge">예시 화면</span></h3>
       <div id="cards"></div>
     </article>
+  </section>
+
+  <section class="fb" aria-label="후기 남기기">
+    <div>
+      <h2>써 보니 어땠어요?</h2>
+      <p>1분이면 돼요. 이름이나 연락처는 묻지 않아요.</p>
+    </div>
+    <a class="go" href="https://docs.google.com/forms/d/e/1FAIpQLSc7j93ahFVFwGNukw_O066tKMKfgD7oNdW3qoTvaDnFypPTsQ/viewform" target="_blank" rel="noopener">후기 남기기 →</a>
   </section>
 </div>
 

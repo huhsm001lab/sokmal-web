@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SOKMAL 후기 남기기</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2efe9,#15171d);--paper:light-dark(#fff,#1e212a);--ink:light-dark(#1c2846,#e6e9f2);--soft:light-dark(#5d6478,#a4abbd);--line:light-dark(#ddd8ce,#343949);--pen:light-dark(#c8371e,#ff7a5c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
+header{background:var(--ink);color:var(--bg);padding:28px max(5vw,16px) 22px}
+header h1{margin:0;font-size:28px;letter-spacing:-.02em}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:20px max(5vw,16px) 60px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}
+label.f{display:block;font-weight:700;font-size:15px;margin:18px 0 8px}
+label.f small{font-weight:400;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:8px 14px;font:15px/1.2 inherit;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+textarea{width:100%;min-height:110px;font:16px/1.5 inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.btn{margin-top:18px;border:0;background:var(--ink);color:var(--paper);border-radius:10px;padding:13px 20px;font:700 16px/1 inherit;cursor:pointer;min-height:46px}
+.btn:disabled{opacity:.5}
+.note{color:var(--soft);font-size:14px}
+.msg{margin-top:12px;font-weight:700}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<header><h1>후기 남기기</h1><p>SOKMAL 체험판을 써 본 느낌을 알려 주세요. 솔직한 한 줄이 가장 큰 도움이 돼요.</p></header>
+<main><div class="card" id="form">
+  <label class="f">써 본 기능 <small>여러 개 골라도 돼요</small></label><div class="chips" data-multi id="feat"></div>
+  <label class="f">하는 일 <small>선택</small></label><div class="chips" id="role"></div>
+  <label class="f">결과가 내게 맞았나요?</label><div class="chips" data-q="맞았나"></div>
+  <label class="f">AI가 쓴 것 같았나요?</label><div class="chips" data-q="AI같았나"></div>
+  <label class="f">새로운 생각이 떠올랐나요?</label><div class="chips" data-q="새생각"></div>
+  <label class="f">계속 쓰고 싶나요?</label><div class="chips" data-q="계속쓰기"></div>
+  <label class="f" for="text">한 줄 후기 <small>무엇이 좋았고, 무엇이 아쉬웠나요</small></label>
+  <textarea id="text" maxlength="1000"></textarea>
+  <label class="hp" aria-hidden="true">웹사이트<input id="website" tabindex="-1" autocomplete="off"></label>
+  <label class="f" style="font-weight:400"><input type="checkbox" id="consent"> 서비스 소개에 이 후기를 인용해도 돼요 (선택)</label>
+  <p class="note">이름·연락처는 받지 않아요. 남긴 후기는 서비스를 고치는 데만 써요.</p>
+  <button class="btn" id="send">보내기</button>
+  <div class="msg" id="msg" role="status"></div>
+</div></main>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const Q = { 맞았나: ['맞았다', '애매했다', '안 맞았다'], AI같았나: ['AI 같았다', '조금', '사람 같았다'], 새생각: ['떠올랐다', '조금', '아니다'], 계속쓰기: ['그렇다', '모르겠다', '아니다'] };
+const params = new URLSearchParams(location.search);
+function fill(el, opts, init) {
+  opts.forEach((o) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = o; b.setAttribute('aria-pressed', String(init === o)); el.append(b); });
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const on = b.getAttribute('aria-pressed') === 'true';
+    if (!el.hasAttribute('data-multi')) el.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', String(!on));
+  });
+}
+const picked = (el) => [...el.querySelectorAll('.chip[aria-pressed=true]')].map((b) => b.textContent);
+fill($('#feat'), ['독백 만들기', '작품 해석', '사투리 코치', '상상 탐구'], params.get('f'));
+fill($('#role'), ['입시 준비생', '연기 전공생', '배우', '영화과·연출', '작가', '그 밖에']);
+document.querySelectorAll('[data-q]').forEach((el) => fill(el, Q[el.dataset.q]));
+$('#send').addEventListener('click', async () => {
+  const answers = {}; document.querySelectorAll('[data-q]').forEach((el) => { const v = picked(el)[0]; if (v) answers[el.dataset.q] = v; });
+  const text = $('#text').value.trim();
+  if (!text && !Object.keys(answers).length) { $('#msg').textContent = '한 가지라도 골라 주세요.'; return; }
+  $('#send').disabled = true; $('#msg').textContent = '보내는 중…';
+  try {
+    const r = await fetch('/api/trial-feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ features: picked($('#feat')), role: picked($('#role'))[0] || '', answers, text, consent: $('#consent').checked, website: $('#website').value, source: params.get('from') || '' }) });
+    if (r.ok) { $('#form').innerHTML = '<h2 style="margin:0 0 6px">고마워요!</h2><p class="note">후기를 잘 받았어요. 창을 닫아도 돼요.</p>'; return; }
+    $('#msg').textContent = r.status === 429 ? '잠시 뒤에 다시 보내 주세요.' : '보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
+  } catch { $('#msg').textContent = '보내지 못했어요. 인터넷 연결을 확인해 주세요.'; }
+  $('#send').disabled = false;
+});
+}
+</script>
+</body>
+</html>

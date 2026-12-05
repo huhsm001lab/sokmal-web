@@ -3,6 +3,7 @@ import type { Access, Profile } from '../auth';
 import type { WorkNote } from '../notes';
 import type { MonoGuide } from '../guide';
 import type { WaitEntry } from '../waitlist';
+import type { TrialFeedback } from '../trial-feedback';
 import type { PromptSwitches } from '../prompts/switches';
 import type { CounterKey } from '../limits';
 
@@ -103,6 +104,9 @@ export interface DataStore {
   /** 검수 기록 (관리자만 봄, 최근 300건) */
   logReview(r: ReviewLog): Promise<void>;
   reviews(limit?: number): Promise<(ReviewLog & { at: string })[]>;
+  /** 테스터판(아티팩트) 후기·사용 기록 (12-05). 같은 id는 한 번만 */
+  trialFeedback(): Promise<TrialFeedback[]>;
+  addTrialFeedback(list: TrialFeedback[]): Promise<number>;
   /** 검수된 작품 노트 */
   notes(): Promise<WorkNote[]>;
   putNote(n: WorkNote): Promise<void>;

@@ -6,6 +6,7 @@ import { kstMonthStartIso } from '@/lib/limits';
 import { cleanSwitches } from '@/lib/prompts/switches';
 import { cleanGuide } from '@/lib/guide';
 import { cleanNote, NOTE_MAX } from '@/lib/notes';
+import { cleanTrialFeedback, type TrialFeedback } from '@/lib/trial-feedback';
 import { approvalOn, authMode, ownerEmails } from '@/lib/auth';
 import { getStore, json, storeKind } from '@/lib/server';
 import { accessDbOn, accessToMove, listAccessDb, setAccessDb, trialOpen, type DbAccess } from '@/lib/access-db';
@@ -77,6 +78,7 @@ export async function GET(req: Request) {
     })(),
     reviews: await s.reviews(50),
     notes: await s.notes(),
+    trialFeedback: await s.trialFeedback().catch(() => []),
     // 관리자 이메일은 늘 승인으로 보이게 (실제 판단과 같게)
     accessInfo,
     members: members.map((m) => (ownerEmails().includes(m.profile.email.toLowerCase()) ? { ...m, access: 'approved' as const, owner: true } : m)),
@@ -97,7 +99,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const s = await gate(req);
   if (s instanceof Response) return s;
-  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown }; waitMigrate?: unknown; accessMigrate?: unknown };
+  let b: { modules?: unknown; name?: { uid?: unknown; name?: unknown }; approve?: { uid?: unknown; v?: unknown }; switches?: unknown; guide?: unknown; access?: { uid?: unknown; v?: unknown }; note?: unknown; noteDelete?: unknown; waitDelete?: { contact?: unknown; kind?: unknown }; waitMigrate?: unknown; accessMigrate?: unknown; trialFeedback?: unknown };
   try {
     b = await req.json();
   } catch {
@@ -154,6 +156,13 @@ export async function POST(req: Request) {
       else failed++;
     }
     return json({ ok: true, moved, failed });
+  }
+  // 테스터판(아티팩트) 후기 옮겨 넣기 (12-05): Claude가 아티팩트 저장소에서 읽어 보냄. 같은 id는 건너뜀
+  if (Array.isArray(b.trialFeedback)) {
+    if (b.trialFeedback.length > 500) return json({ error: 'too_many_items' }, 400);
+    const list = b.trialFeedback.map(cleanTrialFeedback).filter((x): x is TrialFeedback => !!x);
+    const added = await s.addTrialFeedback(list);
+    return json({ ok: true, received: b.trialFeedback.length, valid: list.length, added });
   }
   if (b.note && typeof b.note === 'object') {
     const n = cleanNote(b.note);

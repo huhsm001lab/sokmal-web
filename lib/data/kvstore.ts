@@ -1,4 +1,5 @@
 import { cleanModules, type PromptModule } from '@/lib/prompts/modules';
+import { TRIAL_MAX, type TrialFeedback } from '../trial-feedback';
 // 키-값 저장소 하나로 운영(Upstash Redis)·개발(메모리·파일)을 모두 처리한다.
 // 키 모양:
 //   u:<uid>:<day>     해시  exam:run / exam:follow / exam:hits / exam:total …  (하루 횟수)
@@ -181,6 +182,25 @@ export class KvStore implements DataStore {
     const a = acc || {};
     const rows = await Promise.all(uids.map(async (uid) => ({ uid, profile: await this.getProfile(uid), access: (a[uid] as Access) || 'pending' })));
     return rows.filter((r): r is { uid: string; profile: Profile; access: Access } => !!r.profile).sort((x, y) => y.profile.createdAt.localeCompare(x.profile.createdAt));
+  }
+  async trialFeedback(): Promise<TrialFeedback[]> {
+    const all = (await this.kv.hgetall('trial:fb')) || {};
+    return Object.values(all)
+      .map((v) => parse<TrialFeedback>(v))
+      .filter((v): v is TrialFeedback => !!v)
+      .sort((a, b) => b.at.localeCompare(a.at));
+  }
+  async addTrialFeedback(list: TrialFeedback[]) {
+    const have = new Set(Object.keys((await this.kv.hgetall('trial:fb')) || {}));
+    let added = 0;
+    for (const f of list) {
+      if (have.has(f.id)) continue;
+      if (have.size >= TRIAL_MAX) break;
+      await this.kv.hset('trial:fb', { [f.id]: JSON.stringify(f) });
+      have.add(f.id);
+      added++;
+    }
+    return added;
   }
   async notes(): Promise<WorkNote[]> {
     const all = (await this.kv.hgetall('notes')) || {};

@@ -66,6 +66,12 @@ export class SupabaseStore implements DataStore {
   }
   async setPromptModules() {}
   async logReview() {}
+  async trialFeedback() {
+    return [];
+  }
+  async addTrialFeedback() {
+    return 0;
+  }
   async notes() {
     return [];
   }

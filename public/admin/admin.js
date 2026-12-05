@@ -307,6 +307,18 @@
       notesList.length ? null : h('div', { class: 'adm-leg' }, '아직 없어요.'),
       ...notesList.map((e) => h('div', { class: 'adm-row' }, h('div', {}, e.note), h('div', { class: 'm adm-leg' }, e._who + ' · ' + (e.feature || '') + ' · ' + ymdOf(e.at) + ' · ' + [e.fit, e.aiLike, e.newThought].filter(Boolean).join(' / ')))));
 
+    /* 테스터판(Claude 아티팩트) 후기 — Claude가 아티팩트에서 읽어 옮겨 넣음 (12-05) */
+    const tf = d.trialFeedback || [];
+    const tfRev = tf.filter((x) => x.kind !== 'usage');
+    const tfUse = tf.filter((x) => x.kind === 'usage');
+    const tfWho = new Set(tf.map((x) => x.who)).size;
+    const trialCard = h('div', { class: 'card' }, h('h3', {}, '테스터판 후기 ' + tfRev.length + '건'),
+      h('p', { class: 'adm-leg' }, '본인 Claude로 쓰는 테스터판(아티팩트)에서 받은 후기예요. 아티팩트는 이 페이지로 바로 보낼 수 없어서, Claude에게 "테스터판 후기 옮겨줘"라고 하면 옮겨 넣어요. 같은 후기는 두 번 들어가지 않아요.' + (tfUse.length ? ' 사용 기록 ' + tfUse.length + '건 · 테스터 ' + tfWho + '명.' : '')),
+      tfRev.length ? null : h('div', { class: 'adm-leg' }, '아직 옮겨 온 후기가 없어요.'),
+      ...tfRev.slice(0, 80).map((x) => h('div', { class: 'adm-row' },
+        h('div', {}, x.text || Object.entries(x.answers || {}).map(([k, v]) => k + ': ' + v).join(' · ') || '-'),
+        h('div', { class: 'm adm-leg' }, [x.who, x.feature, (x.at || '').slice(0, 10), x.text ? Object.entries(x.answers || {}).map(([k, v]) => k + ' ' + v).join(' / ') : ''].filter(Boolean).join(' · ')))));
+
     /* 대기 명단 (소개 페이지에서 남김) */
     const wl = d.waitlist || [];
     const wCard = h('div', { class: 'card' }, h('h3', {}, '대기 명단 ' + wl.length + '명'),
@@ -546,7 +558,7 @@
       ['rules', 'AI 기준', '', '독백·해석·내 이미지·연기 대화에 AI가 따르는 기준', [swCard, gCard]],
       ['notes', '작품 노트', wNotes.length ? String(wNotes.length) : '', '해석이 사실의 기준으로 쓰는 검수된 작품 정보', [nCardNotes]],
       ['logs', '기록', errN ? '!' : '', 'AI 호출·비용, 독백 검수 기록', [cCard, rvsCard, h('div', { class: 'out-acts' }, csvCalls)]],
-      ['voice', '의견·후기', newRv ? String(newRv) : '', '테스터가 남긴 지표·후기·한 줄 의견', [ind, sv, rvCard, nCard, h('div', { class: 'out-acts' }, csvFb)]],
+      ['voice', '의견·후기', newRv ? String(newRv) : '', '테스터가 남긴 지표·후기·한 줄 의견', [ind, sv, rvCard, nCard, trialCard, h('div', { class: 'out-acts' }, csvFb)]],
     ];
     if (!SECS.some((x) => x[0] === SEC)) SEC = 'home';
     const nav = h('nav', { class: 'adm-nav', id: 'adm-nav', 'aria-label': '관리 메뉴' }, SECS.map(([k, t, badge]) =>

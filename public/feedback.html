@@ -60,8 +60,10 @@ function fill(el, opts, init) {
 }
 const picked = (el) => [...el.querySelectorAll('.chip[aria-pressed=true]')].map((b) => b.textContent);
 fill($('#feat'), ['독백 만들기', '작품 해석', '사투리 코치', '상상 탐구'], params.get('f'));
-fill($('#role'), ['입시 준비생', '연기 전공생', '배우', '영화과·연출', '작가', '그 밖에']);
-document.querySelectorAll('[data-q]').forEach((el) => fill(el, Q[el.dataset.q]));
+fill($('#role'), ['입시 준비생', '연기 전공생', '배우', '영화과·연출', '작가', '그 밖에'], params.get('role'));
+document.querySelectorAll('[data-q]').forEach((el) => fill(el, Q[el.dataset.q], params.get(el.dataset.q)));
+if (params.get('t')) $('#text').value = params.get('t').slice(0, 1000);
+if (params.get('ok') === '1') $('#consent').checked = true;
 $('#send').addEventListener('click', async () => {
   const answers = {}; document.querySelectorAll('[data-q]').forEach((el) => { const v = picked(el)[0]; if (v) answers[el.dataset.q] = v; });
   const text = $('#text').value.trim();
@@ -74,6 +76,8 @@ $('#send').addEventListener('click', async () => {
   } catch { $('#msg').textContent = '보내지 못했어요. 인터넷 연결을 확인해 주세요.'; }
   $('#send').disabled = false;
 });
+// 체험판 결과 아래에서 쓰고 보낸 경우(auto=1): 그대로 바로 보냄
+if (params.get('auto') === '1') $('#send').click();
 }
 </script>
 </body>
